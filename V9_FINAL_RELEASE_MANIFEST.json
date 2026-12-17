@@ -1,0 +1,53 @@
+{
+  "product": "PhotoStudio V9",
+  "release_date_ist": "2026-12-10T15:25:00+05:30",
+  "branch": "v9/urgent-completion-20261210",
+  "desktop_baseline": "v9.0.0-desktop-accepted (281cf04e6ea967c948b92a51fd6dd805e5aed712)",
+  "api_contract_version": "1.2.0-ps7.0.0",
+  "artifacts": {
+    "ubuntu_package": {
+      "path": "release_artifacts/PhotoStudio-v9.0.0-ubuntu-x64.tar.gz",
+      "sha256": "e30e93267cbdc67f79a08ca329ca84dd06e0af85ac3094a58c7f0fd31b44c0d3"
+    },
+    "android_release_apk": {
+      "path": "release_artifacts/PhotoStudio-v0.2.0-rc3-release.apk",
+      "package_id": "com.photostudio.gallery",
+      "version_name": "0.2.0-rc3",
+      "version_code": 4,
+      "signing_cert_sha256": "f1f95a606e71672044d65400b6ceb5467338ea23f1294d78251875842b1b5d91",
+      "sha256": "2a623b309ef1e09e3b2f4c9948f14c9cb7774d30a8e811c2b8e7dfdf1933caca"
+    },
+    "android_source_package": {
+      "path": "release_artifacts/PhotoStudio-v0.2.0-rc3-android-source.tar.gz",
+      "sha256": "615d69a4ffbb173f1749e66d206f2843a6b54117702dbed658acfc92c83eaf1e"
+    },
+    "windows_worker_installer": {
+      "path": "release_artifacts/PhotoStudioWorkerSetup.exe",
+      "sha256": "5551819d7dc71219d956748ae1be034f082e23f4a4e21bcbc2f458499a772e4c"
+    },
+    "windows_worker_portable": {
+      "path": "release_artifacts/photostudio_worker_windows_x64.zip",
+      "sha256": "6106a081f55f1628598cd01eabe89c71fc9b9ac487e82ae2d34e375f604c9916"
+    },
+    "ubuntu_worker_package": {
+      "path": "release_artifacts/photostudio_worker_ubuntu_x64.tar.gz",
+      "sha256": "98b0025ed6b781fa524b464365a8db170bca493cb946162181beb16d1e11b0ea"
+    },
+    "sanitized_source_package": {
+      "path": "release_artifacts/PhotoStudio-v9.0.0-sanitized-source.tar.gz",
+      "sha256": "fd3cee4e97ed50e96ecc9e0414002582749a2a169c3a0687af6f6c9e5bd1addc"
+    },
+    "rollback_package": {
+      "path": "release_artifacts/PhotoStudio-v9-rollback-scripts.tar.gz",
+      "sha256": "0e2da38b90c64c64124cc7abf4b6eb1d555e6e4daf078647b75c9cfdfed966d4"
+    },
+    "worker_manifest": {
+      "path": "release_artifacts/manifest.json",
+      "sha256": "1b98691572e46ecf5df03458e4a327647575f8faeab15c2d07dc19ce85953df8"
+    },
+    "openapi_contract": {
+      "path": "release_artifacts/openapi.yaml",
+      "sha256": "f94323e3afc1a996e238f92bdc3dd622df49cfc8462061bcd5f852fb4659a36b"
+    }
+  }
+}

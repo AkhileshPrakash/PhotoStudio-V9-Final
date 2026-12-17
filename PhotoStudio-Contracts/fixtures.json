@@ -1,0 +1,32 @@
+{
+  "_notice": "MOCK FIXTURES ONLY \u2014 NOT PRODUCTION DATA",
+  "pair_request": {
+    "code": "MOB-123456",
+    "device_name": "Samsung M51",
+    "device_model": "SM-M515F",
+    "os_version": "Android 12",
+    "installation_id": "inst_normal_01",
+    "installation_type": "normal",
+    "apk_version": "1.0.0"
+  },
+  "pair_response": {
+    "device_id": "mob_mock001",
+    "auth_token": "mock_token_xyz",
+    "installation_type": "normal",
+    "approval_status": "approved",
+    "api_version": "v1"
+  },
+  "library_response": {
+    "items": [
+      {
+        "id": 1,
+        "path": "DCIM/Camera/MOCK_001.jpg",
+        "kind": "photo",
+        "date": "2026-12-01",
+        "size": 102400
+      }
+    ],
+    "limit": 50,
+    "offset": 0
+  }
+}

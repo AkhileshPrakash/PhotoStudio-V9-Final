@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=PhotoStudio V9
+GenericName=Local AI Photo & Video Manager
+Comment=Private, local-first photo and video management suite with YuNet+SFace AI and Android sync
+Exec=__LAUNCH_BIN__ %U
+Icon=photostudio-v9
+Terminal=false
+Categories=Graphics;Photography;Viewer;AudioVideo;
+Keywords=photo;video;gallery;face;organizer;backup;local;
+MimeType=image/jpeg;image/png;image/webp;image/heif;image/heic;video/mp4;video/x-matroska;video/quicktime;
+StartupNotify=true
+StartupWMClass=photostudio-v9-desktop

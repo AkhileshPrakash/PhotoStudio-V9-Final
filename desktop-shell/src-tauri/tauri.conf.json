@@ -1,0 +1,62 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PhotoStudio V9",
+  "version": "9.0.0",
+  "identifier": "com.photostudio.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:3000",
+    "beforeBuildCommand": "npm run build:ubuntu",
+    "frontendDist": "../../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "PhotoStudio V9",
+        "width": 1366,
+        "height": 768,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true,
+        "backgroundColor": "#101923"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob: https://127.0.0.1:8765 https://127.0.0.1:8767 https://localhost:8765 https://*.ts.net https://192.168.*:* https://10.*:*; media-src 'self' blob: https://127.0.0.1:8765 https://127.0.0.1:8767 https://localhost:8765 https://*.ts.net https://192.168.*:* https://10.*:*; connect-src 'self' https://127.0.0.1:8765 https://127.0.0.1:8767 https://localhost:8765 https://*.ts.net https://192.168.*:* https://10.*:*; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "appimage", "nsis", "msi"],
+    "category": "Graphics",
+    "shortDescription": "Private local-first AI photo and video management suite",
+    "longDescription": "PhotoStudio V9 is a local-first, offline-capable personal photo and video management desktop application backed by SQLite WAL, local YuNet + SFace ONNX face recognition, FFmpeg media tools, and Android/Windows local sync.",
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0",
+          "gstreamer1.0-plugins-base",
+          "gstreamer1.0-plugins-good",
+          "gstreamer1.0-plugins-bad",
+          "gstreamer1.0-libav",
+          "ffmpeg"
+        ],
+        "section": "graphics",
+        "desktopTemplate": "../ubuntu/photostudio-v9.desktop"
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      }
+    }
+  }
+}

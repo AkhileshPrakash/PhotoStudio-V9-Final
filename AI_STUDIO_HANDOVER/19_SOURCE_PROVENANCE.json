@@ -1,0 +1,18 @@
+{
+  "project": "PhotoStudio V9",
+  "source_branch": "v9/remediation-20261213",
+  "source_head_commit": "dde633cb1fafe7eb6a39cc40734d8f1b98356a9c",
+  "codex_candidate_commit": "f7500f0",
+  "historical_release_manifest_commit": "ab68c52",
+  "exported_at_utc": "2026-12-17T14:49:45Z",
+  "export_method": "git archive HEAD (clean source-only snapshot, fresh Git history)",
+  "android_source_path": "android-reference/",
+  "windows_worker_source_path": "photostudio_worker/",
+  "desktop_frontend_path": "src/",
+  "python_backend_path": "photostudio/",
+  "contracts_paths": [
+    "PhotoStudio-Contracts/",
+    "PhotoStudio_Mobile_API/"
+  ],
+  "sanitization_policy": "Excluded .git history, node_modules, virtualenvs, Gradle caches, build outputs, APKs, EXEs, databases, keys/keystores, credentials, and personal media."
+}

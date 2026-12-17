@@ -1,0 +1,103 @@
+{
+  "timestamp": "2026-12-08T15:40:59Z",
+  "ffmpeg_binary": "/usr/bin/ffmpeg",
+  "ffprobe_binary": "/usr/bin/ffprobe",
+  "hardware_accelerators_detected": [
+    "vdpau",
+    "cuda",
+    "vaapi",
+    "qsv",
+    "drm",
+    "opencl",
+    "vulkan"
+  ],
+  "workloads": [
+    {
+      "id": "720p_30fps_manual_single",
+      "label": "720p (1280x720 @ 30fps) Manual Frame Capture",
+      "resolution": "1280x720",
+      "fps": 30.0,
+      "is_vfr": false,
+      "mode": "manual",
+      "output_format": "jpg",
+      "inspect_ms": 50.41,
+      "time_to_first_frame_ms": 198.58,
+      "total_extraction_ms": 198.58,
+      "pictures_extracted": 1,
+      "pictures_per_sec": 5.04,
+      "source_sha256_preserved": true,
+      "peak_process_rss_mb": 369.04
+    },
+    {
+      "id": "1080p_30fps_time_interval_1s",
+      "label": "1080p (1920x1080 @ 30fps) Time Interval (every 1.0s)",
+      "resolution": "1920x1080",
+      "fps": 30.0,
+      "is_vfr": false,
+      "mode": "time_interval",
+      "output_format": "jpg",
+      "inspect_ms": 61.53,
+      "time_to_first_frame_ms": 843.52,
+      "total_extraction_ms": 1487.54,
+      "pictures_extracted": 5,
+      "pictures_per_sec": 3.36,
+      "source_sha256_preserved": true,
+      "peak_process_rss_mb": 369.04
+    },
+    {
+      "id": "1080p_60fps_frame_interval_15f",
+      "label": "1080p High-FPS (1920x1080 @ 60fps) Frame Interval (every 15th frame)",
+      "resolution": "1920x1080",
+      "fps": 60.0,
+      "is_vfr": false,
+      "mode": "frame_interval",
+      "output_format": "webp",
+      "inspect_ms": 59.9,
+      "time_to_first_frame_ms": 2121.28,
+      "total_extraction_ms": 5321.99,
+      "pictures_extracted": 12,
+      "pictures_per_sec": 2.25,
+      "source_sha256_preserved": true,
+      "peak_process_rss_mb": 369.04
+    },
+    {
+      "id": "4k_2160p_best_picture",
+      "label": "4K UHD (3840x2160 @ 24fps) Best Picture Quality Scoring (Top 3)",
+      "resolution": "3840x2160",
+      "fps": 24.0,
+      "is_vfr": false,
+      "mode": "best_picture",
+      "output_format": "png",
+      "inspect_ms": 84.33,
+      "time_to_first_frame_ms": 3371.47,
+      "total_extraction_ms": 3371.48,
+      "pictures_extracted": 1,
+      "pictures_per_sec": 0.3,
+      "source_sha256_preserved": true,
+      "peak_process_rss_mb": 369.04
+    },
+    {
+      "id": "720p_vfr_scene_change",
+      "label": "720p Variable Frame Rate (VFR) Scene Change + Smart Filters",
+      "resolution": "1280x720",
+      "fps": 24.0,
+      "is_vfr": false,
+      "mode": "scene_change",
+      "output_format": "jpg",
+      "inspect_ms": 44.53,
+      "time_to_first_frame_ms": 1346.01,
+      "total_extraction_ms": 1346.02,
+      "pictures_extracted": 1,
+      "pictures_per_sec": 0.74,
+      "source_sha256_preserved": true,
+      "peak_process_rss_mb": 369.04
+    }
+  ],
+  "multi_video_batch": {
+    "videos_processed": 5,
+    "total_pictures_extracted": 10,
+    "total_elapsed_ms": 3509.72,
+    "pictures_per_sec": 2.85,
+    "all_source_sha256_preserved": true
+  }
+}

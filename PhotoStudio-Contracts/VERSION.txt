@@ -1,0 +1,2 @@
+contract_version=1.2.0-ps7.0.0
+openapi_paths=62

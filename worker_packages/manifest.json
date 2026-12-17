@@ -1,0 +1,32 @@
+{
+  "controller_version": "7.0.0",
+  "worker_version": "7.0.0",
+  "protocol_version": "1.0",
+  "model_version": "yunet_2023mar+sface_2021dec_v1",
+  "signature_algorithm": "Ed25519",
+  "minimum_compatible_version": "4.0.0",
+  "packages": {
+    "ubuntu_x64": {
+      "filename": "photostudio_worker_ubuntu_x64.tar.gz",
+      "os": "Linux",
+      "arch": "x86_64",
+      "required_isa": [
+        "sse2"
+      ],
+      "size_bytes": 36135944,
+      "sha256": "98b0025ed6b781fa524b464365a8db170bca493cb946162181beb16d1e11b0ea",
+      "signature": "SSS1Ycv36mGLiINUSeuMyv35yIE1WpJ5p2iOrU5xdKTe7FXec4l2LalGR19yaQravKJzT5DcU5EkYjf/mmiyCQ=="
+    },
+    "windows_x64": {
+      "filename": "photostudio_worker_windows_x64.zip",
+      "os": "Windows 10/11",
+      "arch": "x86_64",
+      "required_isa": [
+        "sse2"
+      ],
+      "size_bytes": 36136398,
+      "sha256": "6106a081f55f1628598cd01eabe89c71fc9b9ac487e82ae2d34e375f604c9916",
+      "signature": "HeC3ON+ior6VvRZm517tRa/dpx6puMEw/Kub+fcJ/SkXn/d0VvKMfIyKxBTzJtan3LYLogyi/ESzJrh+L5aUDA=="
+    }
+  }
+}

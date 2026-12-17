@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Strict TLS required on all LAN and remote hosts; SHA-256 certificate pinning enforced in OkHttp. -->
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- Cleartext strictly limited to loopback for optional local mock_server.py development tests. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

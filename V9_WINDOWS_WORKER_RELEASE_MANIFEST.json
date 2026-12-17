@@ -1,0 +1,45 @@
+{
+  "generated_at": "2026-12-09T21:04:43+05:30",
+  "worker_version": "7.0.0",
+  "protocol_version": "1.0",
+  "model_version": "yunet_2023mar+sface_2021dec_v1",
+  "signature_algorithm": "Ed25519",
+  "signing_note": "Packages are Ed25519 signed; PhotoStudioWorkerSetup.exe is compiled with NSIS without Microsoft Authenticode certificate.",
+  "artifacts": {
+    "PhotoStudioWorkerSetup.exe": {
+      "path": "/mnt/data/Projects/PhotoStudio-V9-Native/worker_packages/PhotoStudioWorkerSetup.exe",
+      "size_bytes": 36277769,
+      "sha256": "42a232421ef1a40444a62be68c2ba9c9c0798bc19dde4ae319cf4d567d0e59bd"
+    },
+    "photostudio_worker_windows_x64.zip": {
+      "path": "/mnt/data/Projects/PhotoStudio-V9-Native/worker_packages/photostudio_worker_windows_x64.zip",
+      "filename": "photostudio_worker_windows_x64.zip",
+      "os": "Windows 10/11",
+      "arch": "x86_64",
+      "required_isa": [
+        "sse2"
+      ],
+      "size_bytes": 36136398,
+      "sha256": "f9e4bcee6dd8fcd31c0fe1785fbbc4d4662334a365d436732aa6c4b660d76da0",
+      "signature": "Jp5rEsRmzhBTz0Y5GcSNl8Zn+73GJfHtLa4/9F4MBfbcKO7p+LRvr+roefbEmYd6q6X/lLcbrVgudP+5YYY6BA=="
+    },
+    "photostudio_worker_ubuntu_x64.tar.gz": {
+      "path": "/mnt/data/Projects/PhotoStudio-V9-Native/worker_packages/photostudio_worker_ubuntu_x64.tar.gz",
+      "filename": "photostudio_worker_ubuntu_x64.tar.gz",
+      "os": "Linux",
+      "arch": "x86_64",
+      "required_isa": [
+        "sse2"
+      ],
+      "size_bytes": 36135955,
+      "sha256": "396b6b13d41fdbcf3b87ce36dfabe03a2a056f98516c28e1ec032b5ea57353ac",
+      "signature": "H+cGU5Nl+eqw/qn9F+IPkxzVv6VElvoPAESZuMoy3JEMp9JS+Rq+mSbKl2QwuTfbh7HISPr8cHwcRWFQgPyNCw=="
+    }
+  },
+  "supported_tasks": [
+    "face_scan"
+  ],
+  "accel_backends_detected_host": [
+    "cpu"
+  ]
+}

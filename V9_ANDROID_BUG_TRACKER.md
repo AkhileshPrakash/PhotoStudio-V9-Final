@@ -1,0 +1,8 @@
+# PhotoStudio V9 — Android Integration Bug Tracker
+
+| Bug ID | Severity | Area | Root Cause | Fix & Regression Test | Status |
+| :--- | :---: | :--- | :--- | :--- | :---: |
+| AND-001 | Critical | `controller_server.py` (`do_POST`) | `do_POST` parsed JSON unconditionally and matched `self.path` before stripping query string, breaking `/uploads/chunk?upload_id=&offset=` raw bytes & `/media/edited` multipart uploads | Parsed `urlparse(self.path)`, added raw octet-stream & `email.parser` multipart support; verified in `test_02_concurrent_dual_android_clients_and_rc2_contracts` | `VERIFIED` |
+| AND-002 | Critical | `controller_server.py`, `mobile_extended_service.py` | `/albums`, `/albums/items`, `/media/move`, `/reviews/*`, `/people/references` expected string names/paths while Android RC2 sends `album_id`/`media_ids`/`person_id`/`review_id` | Added dual ID+name resolution and Android response DTO fields; fixed `person_scan_results` rowid lookup in `/reviews/decide` | `VERIFIED` |
+| AND-003 | High | `controller_server.py` (`/capabilities`, `/folders`, `/media/download`) | `/capabilities` omitted `features` map, `/folders` returned strings instead of `RemoteFolderDto`, `/media/download` ignored `?id=` | Returned `contract_version` + `features`, structured folder DTOs, and `?id=` Range streaming | `VERIFIED` |
+| AND-004 | High | `mobile_sync_service.py`, `qr_svg.py`, `AIAndTasksViews.tsx` | Pairing code omitted LAN/Tailscale endpoints, 64-char `cert_sha256`, and scannable QR; ISO N2/N3 mask penalties needed in QR generator | Implemented full ISO-18004 SVG QR + UI panel; round-trip verified via `cv2.QRCodeDetector` | `VERIFIED` |

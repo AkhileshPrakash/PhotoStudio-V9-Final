@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PhotoStudio Android — Project Status Dashboard</title>
+<style>
+  :root {
+    --bg: #181611;
+    --surface: #221f18;
+    --surface-alt: #2b271e;
+    --border: #3d3627;
+    --gold: #D4AF37;
+    --taupe: #BDB76B;
+    --cream: #FDFBD4;
+    --muted: #b8b099;
+    --pass: #63c77a;
+    --warn: #e5b84b;
+    --err: #e06c75;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px;
+    background: var(--bg);
+    color: var(--cream);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+  }
+  h1 { margin: 0; color: var(--gold); font-size: 1.9rem; letter-spacing: 0.3px; }
+  .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--taupe);
+  }
+  .badge.pass { color: var(--pass); border-color: rgba(99,199,122,0.4); }
+  .badge.warn { color: var(--warn); border-color: rgba(229,184,75,0.4); }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .kpi-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.6px; }
+  .kpi-val { font-size: 1.65rem; font-weight: 700; color: var(--gold); margin: 6px 0 2px; }
+  .kpi-sub { color: var(--taupe); font-size: 0.85rem; }
+  h2 {
+    color: var(--taupe);
+    font-size: 1.15rem;
+    margin: 26px 0 12px;
+    border-left: 3px solid var(--gold);
+    padding-left: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 0.9rem;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-alt);
+    color: var(--gold);
+    font-weight: 600;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  tr:last-child td { border-bottom: none; }
+  .bar-bg {
+    width: 120px;
+    height: 8px;
+    background: #332e22;
+    border-radius: 999px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--taupe), var(--gold)); }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.82rem; word-break: break-all; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  ul { margin: 8px 0 0 18px; padding: 0; }
+  li { margin-bottom: 6px; }
+  footer { margin-top: 30px; color: var(--muted); font-size: 0.82rem; text-align: center; border-top: 1px solid var(--border); padding-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>PhotoStudio Android — Project Status Dashboard</h1>
+      <div class="subtitle">Package: <span class="mono">com.photostudio.gallery</span> • Version: <strong>0.2.0-rc1</strong> (code 2) • API 28–37 (Android 9–17) • Contract V7.0.0 (<span class="mono">1.1.1-ps7.0.0</span>, 56 Paths)</div>
+    </div>
+    <div>
+      <span class="badge pass">32/32 Unit Tests PASS</span>
+      <span class="badge pass">6/6 Device Tests PASS (SM-S711B)</span>
+      <span class="badge pass">Lint: 0 Errors</span>
+      <span class="badge pass">3/3 APKs Signed (V3)</span>
+      <span class="badge warn">Auth MOB Pair &amp; Secure Folder: Pending</span>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="card">
+      <div class="kpi-label">Feature Code (Phases 1–9)</div>
+      <div class="kpi-val">100.0%</div>
+      <div class="kpi-sub">56 / 56 items (incl. Cast/DLNA &amp; 64-char TLS)</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Overall Gate (Phases 1–10)</div>
+      <div class="kpi-val">96.8%</div>
+      <div class="kpi-sub">60 / 62 audited checklist items</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Release APK (R8 Shrunk)</div>
+      <div class="kpi-val">57.7 MB</div>
+      <div class="kpi-sub">60,466,373 bytes (-59.7% vs Debug)</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">SM-S711B Startup / Jank</div>
+      <div class="kpi-val">627 ms</div>
+      <div class="kpi-sub">Cold start • 8 ms 50th pct • 3.97% jank (1,510 frames)</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Real Gallery Scan</div>
+      <div class="kpi-val" style="color:var(--pass);">3,093</div>
+      <div class="kpi-sub">Local photos/videos + live UDP 8766 discovery verified</div>
+    </div>
+  </section>
+
+  <h2>Phase-by-Phase Progress (Strict Evidence-Based Accounting)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Phase</th>
+        <th>Scope</th>
+        <th>Code %</th>
+        <th>Automated Tests</th>
+        <th>Physical SM-S711B / Live PC</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Phase 1</strong></td><td>Foundation, Keystore, 5 Modules, Security, Room v1–v3, Theme, V7.0.0 Contract</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">8/8 Verified</span></td><td><span class="badge pass">6/6 Instrumented Pass (SM-S711B)</span></td></tr>
+      <tr><td><strong>Phase 2</strong></td><td>Phone Gallery, MediaStore/SAF Scanner, Paging 3 Timeline, Albums, Viewer, Actions</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">100k = 170 ms</span></td><td><span class="badge pass">3,093 Items &amp; UI Verified</span></td></tr>
+      <tr><td><strong>Phase 3</strong></td><td>UDP 8766 Discovery (No Auto-Pin), CameraX+ZXing QR &amp; 64-Char TLS 1.3 Pinning</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">7/7 Contract Tests</span></td><td><span class="badge pass">Live UDP/TLS/401 OK</span> <span class="badge warn">MOB Pair Pending</span></td></tr>
+      <tr><td><strong>Phase 4</strong></td><td>Diff Sync, Resume, Two-Way Download, WorkManager, SSE/Poll, Relay UI</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">5/5 Security/Sync</span></td><td><span class="badge warn">Auth PC Sync Pending</span></td></tr>
+      <tr><td><strong>Phase 5</strong></td><td>People, Groups, Exact face_idx Refs, Profile Verify, Bulk Reviews, Subscriptions</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">Mock Verified</span></td><td><span class="badge warn">Auth PC People Pending</span></td></tr>
+      <tr><td><strong>Phase 6</strong></td><td>Task Queue, Scan Scopes, Worker Telemetry, WoL, Diagnostics, Remote Trash</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">Mock Verified</span></td><td><span class="badge warn">Auth PC Tasks/WoL Pending</span></td></tr>
+      <tr><td><strong>Phase 7</strong></td><td>Local .nomedia AES-256-GCM Vault, Trash Consent, PBKDF2 PIN, Biometric, PC Double-Gate</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">Unit &amp; 403 Guard</span></td><td><span class="badge pass">Vault UI OK</span> <span class="badge warn">Secure Folder Pending</span></td></tr>
+      <tr><td><strong>Phase 8</strong></td><td>CanHub/PhotoEditor, Media3 Video Trim/Mute/Resize, Slideshow, Compare, Cast &amp; DLNA</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">Cast/DLNA Unit OK</span></td><td><span class="badge pass">Editor &amp; Cast/DLNA Sheet Verified</span></td></tr>
+      <tr><td><strong>Phase 9</strong></td><td>Glance Widget, Quick Tile, MapLibre GPS + Offline Graticule, PdfRenderer, Self-Updater</td><td><span class="bar-bg"><span class="bar-fill" style="width:100%"></span></span>100%</td><td><span class="badge pass">Map/Updater Unit OK</span></td><td><span class="badge pass">Map &amp; Updater UI Verified</span></td></tr>
+      <tr><td><strong>Phase 10</strong></td><td>32/32 Unit, 6/6 Device Tests, Lint (0 err), 3 Signed APKs, SM-S711B Release QA</td><td><span class="bar-bg"><span class="bar-fill" style="width:66.7%"></span></span>66.7%</td><td><span class="badge pass">All Suites Green</span></td><td><span class="badge warn">MOB-XXXXXX &amp; Secure Folder Pending</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Signed APK Artifacts (Step 4 Final Builds — <span class="mono">CN=PhotoStudio Internal</span>)</h2>
+  <table>
+    <thead>
+      <tr><th>Variant</th><th>Size</th><th>SHA-256</th><th>Signing &amp; Badging</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Debug</strong> (<span class="mono">app-debug.apk</span>)</td>
+        <td>150,069,900 B (~143.1 MB)</td>
+        <td class="mono">d49dbf9406f9a865fd45ef16e1b23dfaac97c9cad7bdcecd4705645deed8e0ef</td>
+        <td><span class="badge pass">Verified</span> versionCode 2 / 0.2.0-rc1</td>
+      </tr>
+      <tr>
+        <td><strong>Internal</strong> (<span class="mono">app-internal.apk</span>)</td>
+        <td>149,790,580 B (~142.8 MB)</td>
+        <td class="mono">4cd667ebbf5e2bc0f280060a8368dbba0800ed56c2e905d8560c32e3c1aac0dd</td>
+        <td><span class="badge pass">Verified</span> 0.2.0-rc1-internal</td>
+      </tr>
+      <tr>
+        <td><strong>Release R8</strong> (<span class="mono">app-release.apk</span>)</td>
+        <td>60,466,373 B (~57.7 MB)</td>
+        <td class="mono">352ec60c27083c826fc2d2d5f13c93a570041ddddba2836a87f1e0faba506dfd</td>
+        <td><span class="badge pass">Verified</span> R8 Shrunk • Booted on SM-S711B (0 crashes)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2 style="margin-top:0;">Physical Device Verification (`SM-S711B`, Android 16)</h2>
+      <ul>
+        <li><strong>Instrumented Tests:</strong> <code>RoomMigration1To2Test</code>, <code>RoomMigration2To3Test</code>, <code>Phase1FoundationInstrumentedTest</code>, <code>ExampleInstrumentedTest</code> (<code>6/6</code> pass).</li>
+        <li><strong>Release Walkthrough:</strong> Scoped Media Permission (3,093 items), Timeline Scroll, Albums, More/Diagnostics, MapLibre Offline Grid, Private Vault, Self-Updater, Sync Tab, Live UDP 8766 Discovery (no auto-pin), Media Viewer, Cast &amp; DLNA (`RemoteCastPlayer` + SSDP), and Photo Editor (<code>13</code> screenshots saved).</li>
+        <li><strong>Performance:</strong> Cold <code>627 ms</code>, Warm <code>8–33 ms</code>, <code>3.97%</code> jank (<code>8 ms</code> p50, <code>2 ms</code> GPU p50), <code>0</code> logcat crashes.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0;">User-Gated Remaining Tests</h2>
+      <ul>
+        <li><strong>Authenticated PC E2E (<code>POST /pair</code>):</strong> Requires user-generated 5-minute <code>MOB-XXXXXX</code> code on <code>https://192.168.1.5:8765</code> and manual approval.</li>
+        <li><strong>Samsung Secure Folder (<code>user 151</code>):</strong> Shell installation blocked by Android <code>SecurityException</code>; requires interactive Secure Folder installation.</li>
+        <li><strong>Secondary Hardware:</strong> Galaxy M51 (Android 12) + external SD card SAF &amp; physical Chromecast/TV hardware renderer playback.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    PhotoStudio Android Offline Status Dashboard • Updated 2026-12-01 (Step 4 Security, Feature Closure &amp; SM-S711B Physical Verification)
+  </footer>
+</div>
+</body>
+</html>

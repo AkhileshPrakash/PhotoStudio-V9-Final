@@ -1,0 +1,79 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Databases & SQLite WAL/SHM journals
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Backups & extracted archives
+backups/
+*.bak
+ai_studio_extracted/
+_ai_studio_extract/
+
+# Personal media, thumbnails & face recognition data
+thumbnails/
+face_embeddings/
+face_refs/
+person_references/
+*.npy
+*.pkl
+
+# Credentials, certificates & signing keys
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.keystore
+.env
+.env.*
+secrets.*
+*credentials*.json
+!*.example.*
+!*.sample.*
+
+# Logs & generated verification artifacts
+*.log
+logs/
+V*_VERIFICATION_REPORT/*.png
+V*_VERIFICATION_REPORT/screenshots/
+V*_VERIFICATION_REPORT/*metrics*.json
+
+# Generated worker binaries, installers & distribution archives
+*.zip
+*.tar.gz
+*.exe
+*.apk
+V9_ANDROID_INTEGRATION_HANDOVER/
+*.onnx
+node_modules/
+desktop-shell/src-tauri/target/
+dist/
+build/
+*.egg-info/
+
+# Local runtime & IDE files
+.aistudio/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
