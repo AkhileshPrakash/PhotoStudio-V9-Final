@@ -1,0 +1,76 @@
+{
+  "generated_at_utc": "2026-12-17T15:10:38Z",
+  "container_environment": {
+    "python": "3.11.2",
+    "node": "v22.24.0",
+    "available_tools": ["sqlite3", "ffmpeg", "ffprobe", "npm", "npx", "tsc", "vite", "vitest"],
+    "unavailable_in_container": ["pytest", "cv2", "numpy", "PIL", "onnxruntime", "PySide6", "psutil", "gi", "gradle", "android_sdk"]
+  },
+  "suites": [
+    {
+      "name": "python_compileall",
+      "command": "python3 -m compileall -q photostudio photostudio_worker desktop-shell/ubuntu",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "name": "python_completion_unittest",
+      "command": "python3 -m unittest photostudio.tests.test_completion_suite -v",
+      "status": "PASS",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "duration_sec": 1.316,
+      "notes": "Exercised real SQLite WAL DB and real ffmpeg/ffprobe; used lightweight in-memory stubs only for missing cv2/numpy/PIL/psutil/PySide6 wheels."
+    },
+    {
+      "name": "vitest_frontend_suite",
+      "command": "npm test",
+      "status": "PASS",
+      "test_files": 2,
+      "passed": 26,
+      "failed": 0,
+      "duration_sec": 1.54,
+      "breakdown": {
+        "src/tests/themeContrastAndControls.test.ts": 3,
+        "src/tests/parity.test.ts": 23
+      }
+    },
+    {
+      "name": "typescript_typecheck",
+      "command": "npm run lint",
+      "status": "PASS",
+      "errors": 0
+    },
+    {
+      "name": "vite_ubuntu_production_build",
+      "command": "npm run build:ubuntu",
+      "status": "PASS",
+      "modules_transformed": 1652,
+      "duration_sec": 6.97
+    },
+    {
+      "name": "frontend_scale_benchmark",
+      "command": "node scripts/benchmark-frontend.mjs",
+      "status": "PASS",
+      "metrics": {
+        "items_100k_search_median_ms": 22.847,
+        "items_100k_sort_median_ms": 134.596,
+        "items_100k_virtual_window_median_ms": 0.001,
+        "items_100k_rss_mb": 268,
+        "virtual_scroll_max_dom_cards": 72,
+        "stability_500_cycles_heap_delta_mb": 3.25
+      }
+    },
+    {
+      "name": "android_gradle_unit_tests",
+      "status": "NOT_EXECUTED_IN_CONTAINER",
+      "reason": "Android SDK and Gradle daemon unavailable in container; run ./gradlew testDebugUnitTest in android-reference/ on host."
+    },
+    {
+      "name": "legacy_pytest_suite_38_files",
+      "status": "NOT_EXECUTED_FULL_IN_CONTAINER",
+      "reason": "pytest and binary AI/GUI wheels (cv2/numpy/onnxruntime/PySide6) not installed in container; targeted suite migrated to stdlib unittest and verified."
+    }
+  ]
+}

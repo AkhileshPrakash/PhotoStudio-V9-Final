@@ -246,6 +246,16 @@ def build_windows_setup_exe() -> Optional[Path]:
         ")\r\n"
     )
 
+    yunet_nsis_line = (
+        f'File "_nsis_stage\\\\models\\\\{YUNET_MODEL_PATH.name}"'
+        if YUNET_MODEL_PATH.is_file()
+        else "; yunet model absent"
+    )
+    sface_nsis_line = (
+        f'File "_nsis_stage\\\\models\\\\{SFACE_MODEL_PATH.name}"'
+        if SFACE_MODEL_PATH.is_file()
+        else "; sface model absent"
+    )
     out_exe = PACKAGES_OUT_DIR / "PhotoStudioWorkerSetup.exe"
     nsi = f"""!include "MUI2.nsh"
 Name "PhotoStudio Worker v{BUILD_VERSION}"
@@ -266,8 +276,8 @@ Section "Install"
   File "_nsis_stage\\PhotoStudioWorker_Bootstrap.bat"
   File "_nsis_stage\\LaunchWorker.bat"
   SetOutPath "$INSTDIR\\models"
-  {f'File "_nsis_stage\\models\\{YUNET_MODEL_PATH.name}"' if YUNET_MODEL_PATH.is_file() else '; yunet model absent'}
-  {f'File "_nsis_stage\\models\\{SFACE_MODEL_PATH.name}"' if SFACE_MODEL_PATH.is_file() else '; sface model absent'}
+  {yunet_nsis_line}
+  {sface_nsis_line}
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\\PhotoStudio Worker"

@@ -1301,6 +1301,7 @@ def build_library_snapshot(limit: int = 50000, compact: bool = False) -> Dict[st
     except OSError:
         storage = {"total_bytes": 0, "free_bytes": 0, "used_bytes": 0, "library_root": str(_cfg.SOURCE_DIR), "drive_mounted": False}
 
+    from .mobile_extended_service import mobile_list_person_groups
     mode_status = get_operating_mode_status()
     return {
         "operatingMode": mode_status["operatingMode"],
@@ -1315,6 +1316,7 @@ def build_library_snapshot(limit: int = 50000, compact: bool = False) -> Dict[st
         "media": media_list,
         "albums": albums_list,
         "people": people_list,
+        "peopleGroups": mobile_list_person_groups(),
         "pendingReviews": pending_list,
         "pendingReviewTotal": pending_total,
         "pendingReviewCountsByPerson": {str(k): int(v) for k, v in pending_counts_rows},
@@ -2146,8 +2148,39 @@ def handle_desktop_people_manage(body: Dict[str, Any]) -> Dict[str, Any]:
     raise ValueError(f"Unsupported people action: {action}")
 
 
-def handle_desktop_worker_manage(body: Dict[str, Any]) -> Dict[str, Any]:
+def handle_desktop_people_groups_list() -> Dict[str, Any]:
+    from .mobile_extended_service import mobile_list_person_groups
+    return {"ok": True, "groups": mobile_list_person_groups()}
+
+
+def handle_desktop_people_groups_manage(body: Dict[str, Any]) -> Dict[str, Any]:
+    from .mobile_extended_service import mobile_list_person_groups, mobile_manage_person_groups
+    action = str(body.get("action") or "list").strip().lower()
+    if action == "list":
+        return {"ok": True, "groups": mobile_list_person_groups()}
     _require_writable_mode()
+    payload = {
+        "group_id": body.get("groupId", body.get("group_id")),
+        "name": body.get("name") or "",
+        "new_name": body.get("newName") or body.get("new_name") or body.get("name") or "",
+        "cover_media_path": body.get("coverMediaPath") or body.get("cover_media_path"),
+        "person_ids": body.get("personIds") if "personIds" in body else body.get("person_ids"),
+        "member_type": body.get("memberType") or body.get("member_type") or "person",
+        "member_name": body.get("memberName") or body.get("member_name") or "",
+        "is_private": body.get("isPrivate", body.get("is_private", False)),
+        "album_name": body.get("albumName") or body.get("album_name") or "",
+    }
+    res = mobile_manage_person_groups(action, payload)
+    return {
+        "ok": True,
+        "action": action,
+        "result": res,
+        "groups": mobile_list_person_groups(),
+        "profilesPreserved": True,
+    }
+
+
+def handle_desktop_worker_manage(body: Dict[str, Any]) -> Dict[str, Any]:
     action = str(body.get("action") or "").strip().lower()
     device_id = str(body.get("deviceId") or body.get("device_id") or "").strip()
     if not device_id:
@@ -2156,6 +2189,14 @@ def handle_desktop_worker_manage(body: Dict[str, Any]) -> Dict[str, Any]:
     dev = dm.get_device(device_id)
     if not dev:
         raise FileNotFoundError(f"Worker not found: {device_id}")
+    if action == "wol":
+        from .mobile_sync_service import send_wol_magic_packet
+        mac = str(dev.get("mac_address") or "").strip()
+        if not mac:
+            raise ValueError("Worker MAC address is not configured")
+        send_wol_magic_packet(mac)
+        return {"ok": True, "deviceId": device_id, "wolSent": True, "macAddress": mac}
+    _require_writable_mode()
     if action == "approve":
         dm.unblock_device(device_id)
         with get_db() as conn:
@@ -2167,6 +2208,145 @@ def handle_desktop_worker_manage(body: Dict[str, Any]) -> Dict[str, Any]:
         dm.revoke_device(device_id)
         return {"ok": True, "deviceId": device_id, "approved": False}
     raise ValueError(f"Unsupported worker action: {action}")
+
+
+def handle_desktop_mobile_sync(body: Dict[str, Any]) -> Dict[str, Any]:
+    from .mobile_sync_service import (
+        compute_sync_diff,
+        delete_mobile_sync_rule,
+        list_mobile_sync_rules,
+        set_mobile_sync_rule_enabled,
+        upsert_mobile_sync_rule,
+    )
+    action = str(body.get("action") or "list_rules").strip().lower()
+    device_id = str(body.get("deviceId") or body.get("device_id") or "").strip()
+    if action == "list_rules":
+        return {"ok": True, "deviceId": device_id or None, "rules": list_mobile_sync_rules(device_id or None)}
+    if action == "upsert_rule":
+        _require_writable_mode()
+        if not device_id:
+            raise ValueError("deviceId is required")
+        rule = upsert_mobile_sync_rule(
+            device_id=device_id,
+            phone_folder=str(body.get("phoneFolder") or body.get("phone_folder") or ""),
+            pc_dest_folder=str(body.get("pcDestFolder") or body.get("pc_dest_folder") or "Mobile_Backups"),
+            sync_mode=str(body.get("syncMode") or body.get("sync_mode") or "phone_to_pc"),
+            enabled=bool(body.get("enabled", True)),
+            rule_id=body.get("ruleId") or body.get("rule_id"),
+        )
+        return {"ok": True, "rule": rule, "rules": list_mobile_sync_rules(device_id)}
+    if action == "toggle_rule":
+        _require_writable_mode()
+        if not device_id:
+            raise ValueError("deviceId is required")
+        rule_id = str(body.get("ruleId") or body.get("rule_id") or "").strip()
+        if not rule_id:
+            raise ValueError("ruleId is required")
+        set_mobile_sync_rule_enabled(device_id, rule_id, bool(body.get("enabled", True)))
+        return {"ok": True, "deviceId": device_id, "ruleId": rule_id, "rules": list_mobile_sync_rules(device_id)}
+    if action == "delete_rule":
+        _require_writable_mode()
+        if not device_id:
+            raise ValueError("deviceId is required")
+        rule_id = str(body.get("ruleId") or body.get("rule_id") or "").strip()
+        if not rule_id:
+            raise ValueError("ruleId is required")
+        delete_mobile_sync_rule(device_id, rule_id)
+        return {"ok": True, "deviceId": device_id, "ruleId": rule_id, "rules": list_mobile_sync_rules(device_id)}
+    if action == "trigger_diff":
+        if not device_id:
+            raise ValueError("deviceId is required")
+        rules = list_mobile_sync_rules(device_id)
+        enabled_rules = [r for r in rules if r.get("enabled")]
+        total_dl = 0
+        rule_summaries = []
+        for r in enabled_rules:
+            diff = compute_sync_diff(
+                device_id=device_id,
+                sync_mode=str(r.get("sync_mode") or "phone_to_pc"),
+                pc_folder=str(r.get("pc_dest_folder") or ""),
+                phone_manifest=[],
+            )
+            dl_cnt = len(diff.get("to_download") or [])
+            total_dl += dl_cnt
+            rule_summaries.append({
+                "ruleId": r["rule_id"],
+                "phoneFolder": r["phone_folder"],
+                "pcDestFolder": r["pc_dest_folder"],
+                "syncMode": r["sync_mode"],
+                "downloadCandidates": dl_cnt,
+            })
+        now_iso = datetime.datetime.now().isoformat(timespec="seconds")
+        if not _cfg.is_safe_preview_mode():
+            with get_db() as conn:
+                conn.execute("UPDATE mobile_devices SET last_seen = ? WHERE device_id = ?", (now_iso, device_id))
+        return {
+            "ok": True,
+            "deviceId": device_id,
+            "rulesCount": len(rules),
+            "enabledRulesCount": len(enabled_rules),
+            "downloadCandidates": total_dl,
+            "checkedAt": now_iso,
+            "ruleSummaries": rule_summaries,
+            "rules": rules,
+        }
+    raise ValueError(f"Unsupported mobile sync action: {action}")
+
+
+def get_system_diagnostics_desktop() -> Dict[str, Any]:
+    """Return real local runtime health, database WAL status, AI model availability, and parity status."""
+    import sqlite3
+    import sys
+    from ..core.database import _active_db_path
+
+    db_path = _active_db_path()
+    journal_mode = "unknown"
+    integrity_ok = False
+    media_cnt = 0
+    people_cnt = 0
+    try:
+        with get_db(readonly=True) as conn:
+            journal_mode = str(conn.execute("PRAGMA journal_mode").fetchone()[0])
+            integrity_ok = str(conn.execute("PRAGMA quick_check").fetchone()[0]).lower() == "ok"
+            media_cnt = int(conn.execute("SELECT COUNT(*) FROM media WHERE hidden = 0").fetchone()[0] or 0)
+            people_cnt = int(conn.execute("SELECT COUNT(*) FROM people").fetchone()[0] or 0)
+    except Exception:
+        pass
+
+    yunet_ok = _cfg.YUNET_MODEL_PATH.is_file()
+    sface_ok = _cfg.SFACE_MODEL_PATH.is_file()
+    mode_st = get_operating_mode_status()
+    return {
+        "ok": True,
+        "controllerVersion": BUILD_VERSION,
+        "aiModelVersion": AI_MODEL_VERSION,
+        "pythonVersion": sys.version.split()[0],
+        "sqliteVersion": sqlite3.sqlite_version,
+        "operatingMode": mode_st["operatingMode"],
+        "safePreviewMode": mode_st["safePreviewMode"],
+        "externalMediaReadOnly": mode_st["externalMediaReadOnly"],
+        "driveMounted": _cfg.is_external_library_mounted(),
+        "database": {
+            "path": str(db_path),
+            "journalMode": journal_mode,
+            "integrityOk": integrity_ok,
+            "mediaCount": media_cnt,
+            "peopleCount": people_cnt,
+        },
+        "models": {
+            "yunetPresent": yunet_ok,
+            "yunetPath": str(_cfg.YUNET_MODEL_PATH),
+            "sfacePresent": sface_ok,
+            "sfacePath": str(_cfg.SFACE_MODEL_PATH),
+        },
+        "tools": {
+            "ffmpeg": bool(shutil.which("ffmpeg")),
+            "ffprobe": bool(shutil.which("ffprobe")),
+        },
+        "hwaccels": _V2P_SERVICE.detect_hardware_acceleration(),
+        "onlineTmHost": "127.0.0.1",
+        "autoMergePolicy": "never_auto_merge",
+    }
 
 
 def handle_desktop_mobile_manage(body: Dict[str, Any]) -> Dict[str, Any]:
@@ -2373,39 +2553,3 @@ def handle_desktop_trash_restore(body: Dict[str, Any]) -> Dict[str, Any]:
                 affected += cur.rowcount
             conn.execute("DELETE FROM trash WHERE path = ?", (rel_p,))
     return {"ok": True, "count": affected or len(paths)}
-
-
-def _desktop_ui_prefs_path() -> Path:
-    return _cfg.CONFIG_DIR / "desktop_ui_prefs.json"
-
-
-def handle_desktop_ui_prefs_get() -> Dict[str, Any]:
-    p = _desktop_ui_prefs_path()
-    prefs: Dict[str, Any] = {}
-    if p.is_file():
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                prefs = raw
-        except Exception:
-            prefs = {}
-    return {"ok": True, "prefs": prefs}
-
-
-def handle_desktop_ui_prefs_set(body: Dict[str, Any]) -> Dict[str, Any]:
-    allowed_keys = {
-        "themeId", "accentId", "followSystemTheme", "renderingMode",
-        "glassOpacity", "reducedMotion", "uiScale", "density",
-        "fontFamily", "gridColumns", "thumbnailSize", "layoutMode",
-    }
-    p = _desktop_ui_prefs_path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    current = handle_desktop_ui_prefs_get()["prefs"]
-    incoming = body.get("prefs") if isinstance(body.get("prefs"), dict) else body
-    for k in allowed_keys:
-        if k in incoming:
-            current[k] = incoming[k]
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(current, indent=2), encoding="utf-8")
-    os.replace(tmp, p)
-    return {"ok": True, "prefs": current}

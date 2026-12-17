@@ -681,6 +681,31 @@ def preview_pc_to_phone_transfer(
     return {"file_count": len(files), "total_bytes": total_bytes, "files": files}
 
 
+_VALID_SYNC_MODES = {
+    "phone_to_pc",
+    "pc_to_phone",
+    "two_way_additive",
+    "upload_only",
+    "download_only",
+    "two_way",
+}
+_UPLOAD_MODES = {"phone_to_pc", "upload_only", "two_way_additive", "two_way"}
+_DOWNLOAD_MODES = {"pc_to_phone", "download_only", "two_way_additive", "two_way"}
+
+
+def normalize_sync_folder(raw_folder: str) -> str:
+    """Normalize a sync rule folder/path and reject traversal, control bytes, or drive prefixes."""
+    cleaned = str(raw_folder or "").replace("\\", "/").strip()
+    if not cleaned or "\x00" in cleaned:
+        raise ValueError("Invalid empty or malformed folder path")
+    if cleaned.startswith("/") or (len(cleaned) >= 2 and cleaned[1] == ":"):
+        raise ValueError(f"Absolute or drive-qualified sync path forbidden: {raw_folder!r}")
+    parts = [seg for seg in cleaned.split("/") if seg != ""]
+    if not parts or any(seg in (".", "..") for seg in parts):
+        raise ValueError(f"Path traversal forbidden in sync path: {raw_folder!r}")
+    return "/".join(parts)
+
+
 def compute_sync_diff(
     device_id: str,
     sync_mode: str,
@@ -688,11 +713,17 @@ def compute_sync_diff(
     phone_manifest: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
     """Compute loop-free additive sync diff (no automatic deletion propagation)."""
-    norm_prefix = pc_folder.strip("/")
+    mode_norm = str(sync_mode or "phone_to_pc").strip().lower()
+    norm_prefix = str(pc_folder or "").replace("\\", "/").strip("/")
+    if norm_prefix and any(part in (".", "..") for part in norm_prefix.split("/")):
+        raise ValueError("Invalid pc_folder path traversal")
+    norm_prefix_cf = norm_prefix.casefold()
+
     pc_files: Dict[str, Dict[str, Any]] = {}
     with get_db(readonly=True) as conn:
         rows = conn.execute(
-            "SELECT path, kind, COALESCE(size, 0) FROM media WHERE hidden = 0"
+            "SELECT path, kind, COALESCE(size, 0), COALESCE(hash, '') FROM media "
+            "WHERE hidden = 0 AND trash_date IS NULL"
         ).fetchall()
         completed_shas = {
             r[0]: r[1]
@@ -707,19 +738,37 @@ def compute_sync_diff(
                 (device_id,),
             ).fetchall()
         }
-    for p, kind, sz in rows:
-        if (not norm_prefix or p.startswith(norm_prefix + "/")) and not is_private_media(p):
-            rel = p[len(norm_prefix) + 1:] if norm_prefix else p
+    for p, kind, sz, mhash in rows:
+        p_str = str(p).replace("\\", "/")
+        p_cf = p_str.casefold()
+        matches_prefix = (not norm_prefix_cf) or p_cf.startswith(norm_prefix_cf + "/")
+        if matches_prefix and not is_private_media(p_str):
+            rel = p_str[len(norm_prefix) + 1:] if norm_prefix else p_str
             if rel not in tombstones:
-                pc_files[rel] = {"path": p, "kind": kind, "size": int(sz), "sha256": completed_shas.get(p, "")}
+                pc_files[rel] = {
+                    "path": p_str,
+                    "kind": kind,
+                    "size": int(sz),
+                    "sha256": completed_shas.get(p_str) or str(mhash or ""),
+                }
 
-    phone_map = {str(x["rel_path"]).lstrip("/"): x for x in phone_manifest}
+    phone_map: Dict[str, Dict[str, Any]] = {}
+    for x in phone_manifest:
+        raw_rel = str(x.get("rel_path", "")).replace("\\", "/").strip()
+        if not raw_rel or "\x00" in raw_rel or raw_rel.startswith("/"):
+            continue
+        segs = [s for s in raw_rel.split("/") if s != ""]
+        if not segs or any(s in (".", "..") for s in segs):
+            continue
+        clean_rel = "/".join(segs)
+        phone_map[clean_rel] = {**x, "rel_path": clean_rel}
+
     to_upload: List[Dict[str, Any]] = []
     to_download: List[Dict[str, Any]] = []
     skipped_identical: List[str] = []
     conflicts: List[Dict[str, Any]] = []
 
-    if sync_mode in ("phone_to_pc", "two_way_additive"):
+    if mode_norm in _UPLOAD_MODES:
         for rel, ph in phone_map.items():
             if rel in tombstones:
                 continue
@@ -737,14 +786,19 @@ def compute_sync_diff(
                 else:
                     conflicts.append({"rel_path": rel, "resolution_options": ["keep_both", "skip"]})
 
-    if sync_mode in ("pc_to_phone", "two_way_additive"):
+    if mode_norm in _DOWNLOAD_MODES:
+        phone_shas = {str(ph.get("sha256") or "").lower() for ph in phone_map.values() if ph.get("sha256")}
         for rel, pc in pc_files.items():
-            if rel not in phone_map:
-                to_download.append({"rel_path": rel, **pc})
+            pc_sha = str(pc.get("sha256") or "").lower()
+            if rel in phone_map or (pc_sha and pc_sha in phone_shas):
+                if rel not in phone_map and rel not in skipped_identical:
+                    skipped_identical.append(rel)
+                continue
+            to_download.append({"rel_path": rel, **pc})
 
     return {
         "device_id": device_id,
-        "sync_mode": sync_mode,
+        "sync_mode": mode_norm,
         "to_upload": to_upload,
         "to_download": to_download,
         "skipped_identical": skipped_identical,
@@ -824,15 +878,72 @@ def upsert_mobile_sync_rule(
     pc_dest_folder: str,
     sync_mode: str = "phone_to_pc",
     enabled: bool = True,
+    rule_id: Optional[str] = None,
 ) -> Dict[str, Any]:
-    rid = f"rule_{uuid.uuid4().hex[:10]}"
+    clean_phone = normalize_sync_folder(phone_folder)
+    clean_pc = normalize_sync_folder(pc_dest_folder)
+    mode_norm = str(sync_mode or "phone_to_pc").strip().lower()
+    if mode_norm not in _VALID_SYNC_MODES:
+        raise ValueError(f"Unsupported sync_mode: {sync_mode!r}")
+
+    rid = str(rule_id or "").strip()
     with get_db() as conn:
-        conn.execute(
-            "INSERT INTO mobile_sync_rules(rule_id, device_id, phone_folder, pc_dest_folder, sync_mode, enabled, exclude_private) "
-            "VALUES(?, ?, ?, ?, ?, ?, 1)",
-            (rid, device_id, phone_folder.strip(), pc_dest_folder.strip(), sync_mode, 1 if enabled else 0),
+        existing = None
+        if rid:
+            existing = conn.execute(
+                "SELECT rule_id FROM mobile_sync_rules WHERE rule_id = ? AND device_id = ?",
+                (rid, device_id),
+            ).fetchone()
+        if not existing:
+            existing = conn.execute(
+                "SELECT rule_id FROM mobile_sync_rules WHERE device_id = ? AND LOWER(phone_folder) = LOWER(?)",
+                (device_id, clean_phone),
+            ).fetchone()
+        if existing:
+            rid = str(existing[0])
+            conn.execute(
+                "UPDATE mobile_sync_rules SET phone_folder = ?, pc_dest_folder = ?, sync_mode = ?, enabled = ?, exclude_private = 1 "
+                "WHERE rule_id = ? AND device_id = ?",
+                (clean_phone, clean_pc, mode_norm, 1 if enabled else 0, rid, device_id),
+            )
+        else:
+            rid = rid or f"rule_{uuid.uuid4().hex[:10]}"
+            conn.execute(
+                "INSERT INTO mobile_sync_rules(rule_id, device_id, phone_folder, pc_dest_folder, sync_mode, enabled, exclude_private) "
+                "VALUES(?, ?, ?, ?, ?, ?, 1)",
+                (rid, device_id, clean_phone, clean_pc, mode_norm, 1 if enabled else 0),
+            )
+    return {
+        "rule_id": rid,
+        "device_id": device_id,
+        "phone_folder": clean_phone,
+        "pc_dest_folder": clean_pc,
+        "sync_mode": mode_norm,
+        "enabled": bool(enabled),
+        "exclude_private": True,
+    }
+
+
+def set_mobile_sync_rule_enabled(device_id: str, rule_id: str, enabled: bool) -> Dict[str, Any]:
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE mobile_sync_rules SET enabled = ? WHERE rule_id = ? AND device_id = ?",
+            (1 if enabled else 0, rule_id, device_id),
         )
-    return {"rule_id": rid, "device_id": device_id, "phone_folder": phone_folder, "pc_dest_folder": pc_dest_folder, "sync_mode": sync_mode, "enabled": enabled}
+        if cur.rowcount == 0:
+            raise FileNotFoundError(f"Sync rule not found for device: {rule_id}")
+    return {"ok": True, "device_id": device_id, "rule_id": rule_id, "enabled": bool(enabled)}
+
+
+def delete_mobile_sync_rule(device_id: str, rule_id: str) -> Dict[str, Any]:
+    with get_db() as conn:
+        cur = conn.execute(
+            "DELETE FROM mobile_sync_rules WHERE rule_id = ? AND device_id = ?",
+            (rule_id, device_id),
+        )
+        if cur.rowcount == 0:
+            raise FileNotFoundError(f"Sync rule not found for device: {rule_id}")
+    return {"ok": True, "device_id": device_id, "rule_id": rule_id, "deleted": True}
 
 
 def get_media_by_id(media_id: int) -> Optional[Dict[str, Any]]:

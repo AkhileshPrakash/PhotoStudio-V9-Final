@@ -25,8 +25,9 @@ import {
   SlidersHorizontal,
   QrCode,
   Copy,
+  Trash2,
 } from 'lucide-react';
-import { PendingFaceReview, TaskStatus } from '../types';
+import { MobileSyncRule, PendingFaceReview, TaskStatus } from '../types';
 import { PhotoStudioStore } from '../store/usePhotoStudioStore';
 import { PhotoStudioApiClient } from '../api/photostudioClient';
 import { ThemedSelect } from './ThemedSelect';
@@ -1044,6 +1045,42 @@ export const MobileDevicesView: React.FC<{ store: PhotoStudioStore; onStatus: (m
   const [pairingCode, setPairingCode] = useState('Generate Code');
   const [pairInfo, setPairInfo] = useState<PairPayloadInfo | null>(null);
   const [selectedHost, setSelectedHost] = useState('');
+  const [syncRulesByDevice, setSyncRulesByDevice] = useState<Record<string, MobileSyncRule[]>>({});
+  const [ruleDeviceId, setRuleDeviceId] = useState<string>('');
+  const [newPhoneFolder, setNewPhoneFolder] = useState('DCIM/Camera');
+  const [newPcFolder, setNewPcFolder] = useState('Mobile_Camera_Backup');
+  const [newSyncMode, setNewSyncMode] = useState<'phone_to_pc' | 'pc_to_phone' | 'two_way_additive'>('phone_to_pc');
+
+  useEffect(() => {
+    if (!ruleDeviceId && store.state.mobileDevices.length > 0) {
+      setRuleDeviceId(store.state.mobileDevices[0].deviceId);
+    }
+  }, [ruleDeviceId, store.state.mobileDevices]);
+
+  const loadRulesForDevice = async (deviceId: string) => {
+    if (!deviceId) return;
+    if (store.state.settings.runtimeMode === 'native' && store.connection.status === 'connected') {
+      try {
+        const client = new PhotoStudioApiClient({
+          baseUrl: store.state.settings.controllerUrl,
+          deviceId: store.credentials.deviceId,
+          authToken: store.credentials.authToken,
+        });
+        const res = await client.manageMobileSync({ action: 'list_rules', deviceId });
+        const list = Array.isArray(res.rules) ? (res.rules as MobileSyncRule[]) : [];
+        setSyncRulesByDevice((prev) => ({ ...prev, [deviceId]: list }));
+      } catch (err) {
+        onStatus(err instanceof Error ? err.message : 'Failed to load sync rules');
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (ruleDeviceId && store.state.settings.runtimeMode === 'native' && store.connection.status === 'connected') {
+      void loadRulesForDevice(ruleDeviceId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ruleDeviceId, store.connection.status]);
 
   const requestPairingBundle = async (hostOverride?: string) => {
     if (store.state.settings.runtimeMode === 'native' && store.connection.status === 'connected') {
@@ -1341,9 +1378,15 @@ export const MobileDevicesView: React.FC<{ store: PhotoStudioStore; onStatus: (m
                   <button
                     className="ps-btn-primary !py-1 !text-[11px]"
                     disabled={dev.status === 'revoked'}
-                    onClick={() => {
-                      store.triggerMobileSync(dev.deviceId);
-                      onStatus(`Completed delta sync with ${dev.name}`);
+                    onClick={async () => {
+                      const res = await store.triggerMobileSync(dev.deviceId);
+                      if (res.ok) {
+                        onStatus(
+                          `Completed delta sync with ${dev.name}: ${res.enabledRulesCount ?? 0} active rule(s), ${res.downloadCandidates ?? 0} download candidate(s)`
+                        );
+                      } else {
+                        onStatus(res.error || `Failed sync for ${dev.name}`);
+                      }
                     }}
                   >
                     <RefreshCw size={12} /> Sync Now
@@ -1364,6 +1407,194 @@ export const MobileDevicesView: React.FC<{ store: PhotoStudioStore; onStatus: (m
           );
         })}
       </div>
+
+      {/* Folder Sync Rules Governance */}
+      {store.state.mobileDevices.length > 0 && (
+        <div className="ps-card p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[14px] font-bold m-0">Folder Sync Rules (Direction Enforced)</h3>
+              <p className="text-[11.5px] m-0 mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                Explicit per-device sync rules prevent unintended uploads/downloads. Empty or disabled rule lists block transfers fail-closed.
+              </p>
+            </div>
+            <ThemedSelect
+              ariaLabel="Select mobile device for sync rules"
+              value={ruleDeviceId}
+              onChange={(v) => setRuleDeviceId(v)}
+              options={store.state.mobileDevices.map((d) => ({ value: d.deviceId, label: d.name }))}
+            />
+          </div>
+
+          <form
+            className="grid grid-cols-1 md:grid-cols-4 gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!ruleDeviceId || !newPhoneFolder.trim() || !newPcFolder.trim()) return;
+              if (store.state.settings.runtimeMode === 'native' && store.connection.status === 'connected') {
+                try {
+                  const client = new PhotoStudioApiClient({
+                    baseUrl: store.state.settings.controllerUrl,
+                    deviceId: store.credentials.deviceId,
+                    authToken: store.credentials.authToken,
+                  });
+                  const res = await client.manageMobileSync({
+                    action: 'upsert_rule',
+                    deviceId: ruleDeviceId,
+                    phoneFolder: newPhoneFolder.trim(),
+                    pcDestFolder: newPcFolder.trim(),
+                    syncMode: newSyncMode,
+                    enabled: true,
+                  });
+                  const list = Array.isArray(res.rules) ? (res.rules as MobileSyncRule[]) : [];
+                  setSyncRulesByDevice((prev) => ({ ...prev, [ruleDeviceId]: list }));
+                  onStatus(`Saved ${newSyncMode} sync rule for ${newPhoneFolder.trim()}`);
+                } catch (err) {
+                  onStatus(err instanceof Error ? err.message : 'Failed to save sync rule');
+                }
+              } else {
+                const newRule: MobileSyncRule = {
+                  rule_id: `rule_${Date.now()}`,
+                  device_id: ruleDeviceId,
+                  phone_folder: newPhoneFolder.trim(),
+                  pc_dest_folder: newPcFolder.trim(),
+                  sync_mode: newSyncMode,
+                  enabled: true,
+                };
+                setSyncRulesByDevice((prev) => ({
+                  ...prev,
+                  [ruleDeviceId]: [...(prev[ruleDeviceId] || []), newRule],
+                }));
+                onStatus(`Saved preview sync rule for ${newPhoneFolder.trim()}`);
+              }
+            }}
+          >
+            <input
+              className="ps-input !py-1.5 text-[12px]"
+              value={newPhoneFolder}
+              onChange={(e) => setNewPhoneFolder(e.target.value)}
+              placeholder="Phone folder (e.g. DCIM/Camera)"
+            />
+            <input
+              className="ps-input !py-1.5 text-[12px]"
+              value={newPcFolder}
+              onChange={(e) => setNewPcFolder(e.target.value)}
+              placeholder="PC destination folder"
+            />
+            <ThemedSelect
+              ariaLabel="Sync direction mode"
+              value={newSyncMode}
+              onChange={(v) => setNewSyncMode(v as typeof newSyncMode)}
+              options={[
+                { value: 'phone_to_pc', label: 'Phone -> PC (Upload Only)' },
+                { value: 'pc_to_phone', label: 'PC -> Phone (Download Only)' },
+                { value: 'two_way_additive', label: 'Two-Way Additive' },
+              ]}
+            />
+            <button
+              type="submit"
+              className="ps-btn-primary !py-1.5 text-[12px]"
+              disabled={Boolean(store.connection.safePreviewMode)}
+            >
+              <Plus size={13} /> Save Sync Rule
+            </button>
+          </form>
+
+          <div className="space-y-1.5">
+            {(syncRulesByDevice[ruleDeviceId] || []).length === 0 ? (
+              <div className="text-[12px] py-2" style={{ color: 'var(--text-muted)' }}>
+                No sync rules configured for this device yet (transfers remain blocked until an enabled rule is saved).
+              </div>
+            ) : (
+              (syncRulesByDevice[ruleDeviceId] || []).map((rule) => (
+                <div
+                  key={rule.rule_id}
+                  className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border text-[12px]"
+                  style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border)' }}
+                >
+                  <div>
+                    <span className="font-mono font-semibold">{rule.phone_folder}</span>
+                    <span className="mx-1.5" style={{ color: 'var(--text-muted)' }}>-&gt;</span>
+                    <span className="font-mono">{rule.pc_dest_folder}</span>
+                    <span
+                      className="ml-2 px-2 py-0.5 rounded-full text-[10.5px] font-semibold"
+                      style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--accent-ink)' }}
+                    >
+                      {rule.sync_mode}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      className={rule.enabled ? 'ps-btn-primary !py-0.5 !text-[11px]' : 'ps-btn !py-0.5 !text-[11px]'}
+                      disabled={Boolean(store.connection.safePreviewMode)}
+                      onClick={async () => {
+                        if (store.state.settings.runtimeMode === 'native' && store.connection.status === 'connected') {
+                          const client = new PhotoStudioApiClient({
+                            baseUrl: store.state.settings.controllerUrl,
+                            deviceId: store.credentials.deviceId,
+                            authToken: store.credentials.authToken,
+                          });
+                          const res = await client.manageMobileSync({
+                            action: 'toggle_rule',
+                            deviceId: ruleDeviceId,
+                            ruleId: rule.rule_id,
+                            enabled: !rule.enabled,
+                          });
+                          setSyncRulesByDevice((prev) => ({
+                            ...prev,
+                            [ruleDeviceId]: (res.rules as MobileSyncRule[]) || [],
+                          }));
+                        } else {
+                          setSyncRulesByDevice((prev) => ({
+                            ...prev,
+                            [ruleDeviceId]: (prev[ruleDeviceId] || []).map((r) =>
+                              r.rule_id === rule.rule_id ? { ...r, enabled: !r.enabled } : r
+                            ),
+                          }));
+                        }
+                      }}
+                    >
+                      {rule.enabled ? 'Enabled' : 'Disabled'}
+                    </button>
+                    <button
+                      type="button"
+                      className="ps-btn-danger !py-0.5 !text-[11px]"
+                      disabled={Boolean(store.connection.safePreviewMode)}
+                      onClick={async () => {
+                        if (store.state.settings.runtimeMode === 'native' && store.connection.status === 'connected') {
+                          const client = new PhotoStudioApiClient({
+                            baseUrl: store.state.settings.controllerUrl,
+                            deviceId: store.credentials.deviceId,
+                            authToken: store.credentials.authToken,
+                          });
+                          const res = await client.manageMobileSync({
+                            action: 'delete_rule',
+                            deviceId: ruleDeviceId,
+                            ruleId: rule.rule_id,
+                          });
+                          setSyncRulesByDevice((prev) => ({
+                            ...prev,
+                            [ruleDeviceId]: (res.rules as MobileSyncRule[]) || [],
+                          }));
+                        } else {
+                          setSyncRulesByDevice((prev) => ({
+                            ...prev,
+                            [ruleDeviceId]: (prev[ruleDeviceId] || []).filter((r) => r.rule_id !== rule.rule_id),
+                          }));
+                        }
+                        onStatus(`Deleted sync rule for ${rule.phone_folder}`);
+                      }}
+                    >
+                      <Trash2 size={11} /> Remove
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

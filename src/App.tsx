@@ -580,7 +580,7 @@ export function App() {
                   onStatus={setStatusMessage}
                 />
               )}
-              {currentView === 'Help' && <HelpView />}
+              {currentView === 'Help' && <HelpView store={store} onStatus={setStatusMessage} />}
             </Suspense>
           )}
         </main>

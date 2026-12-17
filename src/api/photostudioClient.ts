@@ -139,6 +139,7 @@ export const API_ENDPOINTS = {
   desktopPhotoSave: '/api/desktop/v1/editor/photo/save',
   desktopWorkersManage: '/api/desktop/v1/workers/manage',
   desktopMobileManage: '/api/desktop/v1/mobile/manage',
+  desktopMobileSync: '/api/desktop/v1/mobile/sync',
   desktopOnlineTm: '/api/desktop/v1/online_tm',
   desktopModeStatus: '/api/desktop/v1/mode/status',
   desktopModeSet: '/api/desktop/v1/mode/set',
@@ -152,7 +153,10 @@ export const API_ENDPOINTS = {
   desktopFavouritesToggle: '/api/desktop/v1/favourites/toggle',
   desktopAlbumsManage: '/api/desktop/v1/albums/manage',
   desktopPeopleManage: '/api/desktop/v1/people/manage',
+  desktopPeopleGroups: '/api/desktop/v1/people/groups',
   desktopMediaFaces: '/api/desktop/v1/media/faces',
+  desktopMediaHealthRecover: '/api/desktop/v1/media_health/recover',
+  desktopSystemDiagnostics: '/api/desktop/v1/system/diagnostics',
   v2pInspect: '/api/desktop/v1/v2p/inspect',
   v2pPreviewFrame: '/api/desktop/v1/v2p/frame_preview',
   v2pExtract: '/api/desktop/v1/v2p/extract',
@@ -638,7 +642,7 @@ export class PhotoStudioApiClient {
     });
   }
 
-  public async manageWorker(payload: { action: 'approve' | 'revoke'; deviceId: string }): Promise<{ ok: boolean; deviceId: string; approved: boolean }> {
+  public async manageWorker(payload: { action: 'approve' | 'revoke' | 'wol'; deviceId: string }): Promise<{ ok: boolean; deviceId: string; approved?: boolean; wolSent?: boolean; macAddress?: string }> {
     return this.request(API_ENDPOINTS.desktopWorkersManage, { method: 'POST', body: payload, timeoutMs: 8000 });
   }
 
@@ -651,6 +655,18 @@ export class PhotoStudioApiClient {
     privateAuthorized?: boolean;
   }): Promise<Record<string, unknown>> {
     return this.request(API_ENDPOINTS.desktopMobileManage, { method: 'POST', body: payload, timeoutMs: 8000 });
+  }
+
+  public async manageMobileSync(payload: {
+    action: 'list_rules' | 'upsert_rule' | 'toggle_rule' | 'delete_rule' | 'trigger_diff';
+    deviceId?: string;
+    ruleId?: string;
+    phoneFolder?: string;
+    pcDestFolder?: string;
+    syncMode?: string;
+    enabled?: boolean;
+  }): Promise<Record<string, unknown>> {
+    return this.request(API_ENDPOINTS.desktopMobileSync, { method: 'POST', body: payload, timeoutMs: 12000 });
   }
 
   public async controlOnlineTaskManager(payload: { action: 'start' | 'stop' | 'enable' | 'disable' | 'restart' | 'set_password'; password?: string }): Promise<Record<string, unknown>> {
@@ -755,6 +771,26 @@ export class PhotoStudioApiClient {
 
   public async managePerson(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
     return this.request(API_ENDPOINTS.desktopPeopleManage, { method: 'POST', body: payload, timeoutMs: 8000 });
+  }
+
+  public async getPeopleGroups(signal?: AbortSignal): Promise<{ ok: boolean; groups: Array<Record<string, unknown>> }> {
+    return this.request(API_ENDPOINTS.desktopPeopleGroups, { signal, timeoutMs: 8000 });
+  }
+
+  public async managePeopleGroup(payload: {
+    action: 'list' | 'create' | 'rename' | 'add_member' | 'remove_member' | 'ungroup';
+    groupId?: string | number;
+    name?: string;
+    newName?: string;
+    memberType?: 'person' | 'album';
+    memberName?: string;
+    personIds?: number[];
+  }): Promise<{ ok: boolean; groups: Array<Record<string, unknown>>; profilesPreserved?: boolean }> {
+    return this.request(API_ENDPOINTS.desktopPeopleGroups, { method: 'POST', body: payload, timeoutMs: 8000 });
+  }
+
+  public async getSystemDiagnostics(signal?: AbortSignal): Promise<Record<string, unknown>> {
+    return this.request(API_ENDPOINTS.desktopSystemDiagnostics, { signal, timeoutMs: 8000 });
   }
 
   public async getMediaDetectedFaces(path: string): Promise<{ path: string; faces: Array<Record<string, unknown>> }> {

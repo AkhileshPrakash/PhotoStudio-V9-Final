@@ -74,8 +74,11 @@ def test_qa007_019_020_duplicates_scan_ignore_and_trash_persistence(tmp_path, mo
 
 
 def test_qa024_webkit_shell_uses_stable_port_and_persistent_storage():
-    shell_src = Path(
-        "/mnt/data/Projects/PhotoStudio-V9-Completion/desktop-shell/ubuntu/photostudio_webkit_shell.py"
+    shell_src = (
+        Path(__file__).resolve().parents[2]
+        / "desktop-shell"
+        / "ubuntu"
+        / "photostudio_webkit_shell.py"
     ).read_text(encoding="utf-8")
     assert "18767" in shell_src
     assert "WebsiteDataManager" in shell_src

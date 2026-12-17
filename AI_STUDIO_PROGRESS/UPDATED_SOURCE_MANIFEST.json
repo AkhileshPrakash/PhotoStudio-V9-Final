@@ -1,0 +1,2829 @@
+{
+  "schema_version": "1.0",
+  "project": "PhotoStudio-V9-Final",
+  "target_branch": "ai-studio/final-completion",
+  "original_baseline_commit": "dde633cb1fafe7eb6a39cc40734d8f1b98356a9c",
+  "export_baseline_ref": "96992e179ca9a771c6d7eee12efc5c0708c210e4",
+  "total_files": 553,
+  "original_baseline_files_tracked": 539,
+  "summary": {
+    "added_count": 15,
+    "modified_count": 22,
+    "deleted_count": 1,
+    "unchanged_count": 516,
+    "handover_docs_modified": 0
+  },
+  "added_files": [
+    ".env.example",
+    "AI_STUDIO_PROGRESS/BUG_TRACKER.md",
+    "AI_STUDIO_PROGRESS/BUILD_VERIFICATION.md",
+    "AI_STUDIO_PROGRESS/CHANGE_LOG.md",
+    "AI_STUDIO_PROGRESS/FINAL_HANDOVER.md",
+    "AI_STUDIO_PROGRESS/MASTER_PLAN.md",
+    "AI_STUDIO_PROGRESS/PHYSICAL_DEVICE_CHECKLIST.md",
+    "AI_STUDIO_PROGRESS/PROGRESS.md",
+    "AI_STUDIO_PROGRESS/REMAINING_CHECKLIST.json",
+    "AI_STUDIO_PROGRESS/SECURITY_REVIEW.md",
+    "AI_STUDIO_PROGRESS/TEST_RESULTS.json",
+    "bun.lock",
+    "photostudio/tests/test_completion_suite.py",
+    "pyproject.toml",
+    "requirements.txt"
+  ],
+  "modified_files": [
+    "android-reference/app/src/main/java/com/photostudio/gallery/sync/SyncEngine.kt",
+    "android-reference/app/src/test/java/com/photostudio/gallery/SyncAndSecurityUnitTest.kt",
+    "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/db/Daos.kt",
+    "photostudio/services/controller_server.py",
+    "photostudio/services/desktop_bridge.py",
+    "photostudio/services/media_health_service.py",
+    "photostudio/services/mobile_extended_service.py",
+    "photostudio/services/mobile_sync_service.py",
+    "photostudio/services/worker_package_service.py",
+    "photostudio/tests/test_phase3_desktop_remediation.py",
+    "photostudio_worker/diagnostic.py",
+    "photostudio_worker/worker.py",
+    "src/App.tsx",
+    "src/api/photostudioClient.ts",
+    "src/components/AIAndTasksViews.tsx",
+    "src/components/GalleryGrid.tsx",
+    "src/components/LibraryViews.tsx",
+    "src/components/OperationsCenterView.tsx",
+    "src/components/ToolsAndManagementViews.tsx",
+    "src/store/usePhotoStudioStore.ts",
+    "src/tests/parity.test.ts",
+    "src/types.ts"
+  ],
+  "deleted_files": [
+    "package-lock.json"
+  ],
+  "secret_file_hits": [],
+  "secret_pattern_hits": [],
+  "files": [
+    {
+      "path": ".env.example",
+      "size": 930,
+      "sha256": "0dfc8cf48c226bca6aa35bea3b29d718e96ea2ca84bac54a4b84f7107b76b0f6"
+    },
+    {
+      "path": ".gitignore",
+      "size": 1062,
+      "sha256": "ace949ae5134ee20200a297b224e41e0399a41dd8c471904906322f35dc2f5d0"
+    },
+    {
+      "path": "AGENTS.md",
+      "size": 398,
+      "sha256": "75f0087fcc0ea0fc9b2e58fee68ea8c24bfb4bee24a5c6ff964093821c0e8875"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER.md",
+      "size": 242,
+      "sha256": "f38477b5bd1f41a8a7305f0b89ae29db2880f3188dc64171d27725c229313a34"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/01_PROJECT_OVERVIEW.md",
+      "size": 1764,
+      "sha256": "2f8458cd7f13faf0537c3c712f6e27b5b6122d1361b09eb2eff008a15b43a58e"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/02_SYSTEM_ARCHITECTURE.md",
+      "size": 2312,
+      "sha256": "57a88d53ab3b7b1146483de4a89968945146017254126bff09a5da886efa4a3a"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/03_REPOSITORY_STRUCTURE.md",
+      "size": 2231,
+      "sha256": "88d9c0b95b5998034fd6254c17df63cb81c01b8af35635ba4d1784371dde8bf7"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/04_DESKTOP_APPLICATION.md",
+      "size": 2087,
+      "sha256": "3f14bcb2e61bac012e919967ac73e57f1c81a08418efd60ef7351f4427fcafc7"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/05_ANDROID_APPLICATION.md",
+      "size": 1579,
+      "sha256": "0891e20e89484f43ff97ac40b790a83d3eb60518c87b8a2c6154e6baa00e45b7"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/06_WINDOWS_AI_WORKER.md",
+      "size": 1388,
+      "sha256": "f7b474471a1b87ac7ce5789fe431d63c56c64b58b67217805f3614d6eee9c2c5"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/07_API_CONTRACTS.md",
+      "size": 1335,
+      "sha256": "eb37e698aab35c5372d18bb3557dd362cbebcd033615a894132853e5205b78f1"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/08_DESIGN_SYSTEM.md",
+      "size": 850,
+      "sha256": "925e300f230c2b1ac23c0ab5c514aca7fb7c2ade5063d54ee53992edd4b4fc26"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/09_COMPLETED_FEATURES.md",
+      "size": 2546,
+      "sha256": "340d45420349b1dc2056dc4a11bc76ec097063095ac4574b93512601e7ff9b45"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/10_REMAINING_DEVELOPMENT.md",
+      "size": 5062,
+      "sha256": "2b6501f5dd9efa90b23dcc31d759d6beefce89fc97c6ec28c94f86dba41c00fb"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/11_BUG_TRACKER.md",
+      "size": 9467,
+      "sha256": "37782e1bdd77e158cf2492e40d2fdd6fd2002cc6e411abbf66a3fa32cbf26a15"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/12_FUNCTIONAL_CHECKLIST.md",
+      "size": 41199,
+      "sha256": "40c1a892d923ce07603a4dfd917a227fefb1e024ba0ce36a2a036d934734a1e7"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/13_TESTING_GUIDE.md",
+      "size": 1168,
+      "sha256": "5b9acf4043133cd03dbcf4acb3cf61758be9cbb9c4f5557f1b0135af494acee3"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/14_SECURITY_REQUIREMENTS.md",
+      "size": 1689,
+      "sha256": "caa5abe11e47bc72f94cea02359f8143ca150694502c01cb4a702fd3c7c4c5ce"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/15_BUILD_INSTRUCTIONS.md",
+      "size": 1422,
+      "sha256": "076cd51969416a070fdb70744a6160658a99d284ea08b91d1dd73b030d4dfc53"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/16_RELEASE_REQUIREMENTS.md",
+      "size": 1113,
+      "sha256": "01e6fbcf4271af4e09aca5d4003de30b592f13390bc24cfb3ea89eecf257b86a"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/17_PHYSICAL_DEVICE_TESTING.md",
+      "size": 1153,
+      "sha256": "db9f4717977fb68608855a9413f51146f099bb5298bc47fd6d9a2ae6c7cd8c4b"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/18_AI_STUDIO_MASTER_PROMPT.md",
+      "size": 2191,
+      "sha256": "3bea92111d2dadc65bf73677cf58599c23129c6d9149a2448eccc4309b0c2136"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/19_SOURCE_PROVENANCE.json",
+      "size": 816,
+      "sha256": "16a9e83ebe5ecbef47bd72220752fd8e4a9a104346638591a32528d3e003122d"
+    },
+    {
+      "path": "AI_STUDIO_HANDOVER/20_HANDOVER_MANIFEST.json",
+      "size": 99765,
+      "sha256": "7ea1d463760637d12b505026d19bc58d0dd39711b305738b90fd3458e1f5fcd9"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/BUG_TRACKER.md",
+      "size": 4359,
+      "sha256": "cb06159b56d7efe8f533489dd4d762a66da996dbcde552baea165dece7c7e705"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/BUILD_VERIFICATION.md",
+      "size": 1780,
+      "sha256": "714de860bfcc55f3f315d6ccffd77c3948ff4a6432394776789a66f03291ef40"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/CHANGE_LOG.md",
+      "size": 5004,
+      "sha256": "1ffb070ea67650053fbc4d581659c7dfe4fe79963911482beca96ca1950af27b"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/FINAL_HANDOVER.md",
+      "size": 2442,
+      "sha256": "9298bbeddc1cfd006ab72c5ed9a2b0d94956c47157bc7da0f869b760d112b5dc"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/MASTER_PLAN.md",
+      "size": 3553,
+      "sha256": "37aac1362be8fa2545dbe7eb4e66a3d617afada4730cba07998253010c19f1d1"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/PHYSICAL_DEVICE_CHECKLIST.md",
+      "size": 3572,
+      "sha256": "3ba85e9d5ecc61d2c667fdb185e65b2e19821449f10d438687e5b6226a3ef571"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/PROGRESS.md",
+      "size": 2043,
+      "sha256": "528783795990619ad105e309265be3343b041f7deb5f38801b95258e62a10bfc"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/REMAINING_CHECKLIST.json",
+      "size": 14465,
+      "sha256": "81151f22350c09a21a1752b0dd55e50ba4e7a9c3adcdc8b2b2aee30c3b77af9c"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/SECURITY_REVIEW.md",
+      "size": 2885,
+      "sha256": "079e8e2995ca0cd6493c42152cd0250bcadb6a9216b87b1787bd49f8ffd18973"
+    },
+    {
+      "path": "AI_STUDIO_PROGRESS/TEST_RESULTS.json",
+      "size": 2561,
+      "sha256": "d5652b55505ce7297de35f3874dd64ae3bb26e43ccb3936aa8ccea69b892812c"
+    },
+    {
+      "path": "AI_STUDIO_START_HERE.md",
+      "size": 1168,
+      "sha256": "b85c706f3dd5ab1c28e8996d47fbdd8228c8a6b75289f9288b0ea3a2be36006b"
+    },
+    {
+      "path": "ANDROID_DESKTOP_FEATURE_PARITY.md",
+      "size": 3667,
+      "sha256": "4e74f99b8bd458bac889fd831bdee845044e35887b0149acc9f54a3626e70450"
+    },
+    {
+      "path": "ANDROID_INTEGRATION.md",
+      "size": 215,
+      "sha256": "63befbdbb1f75981bb047714c3159355eb4997a6ab83a0b8e78b0a8e26f920a8"
+    },
+    {
+      "path": "ANTIGRAVITY_FINAL_HANDOVER.md",
+      "size": 5066,
+      "sha256": "2f17959d247682a6de7f1ad5da1e5c8d50d3b275a022fea33431ca2d1ca3ebc2"
+    },
+    {
+      "path": "API_CONTRACT_GUIDE.md",
+      "size": 244,
+      "sha256": "72dc0655f8e656582ed75d944506c1947dae12b2a4057e092ea7d6d801bf56a1"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "size": 618,
+      "sha256": "3f9a7dbd2c2b513aa4bcbecf9daee9de248f2ef035d2580b05808e82bed8888e"
+    },
+    {
+      "path": "AUTOMATED_TEST_REPORT.md",
+      "size": 3485,
+      "sha256": "4bae20967cc2bdd989058c1e5d5424683da6d1d98b89e558cdc6ac338ff61d60"
+    },
+    {
+      "path": "BACKUP_AND_ROLLBACK_GUIDE.md",
+      "size": 2244,
+      "sha256": "f438dd6f35459e7a9b62ab8979ea6737d5c4a1e7899724870674d1c34f336764"
+    },
+    {
+      "path": "BUG_FIX_TRACKER.md",
+      "size": 5369,
+      "sha256": "7823496fc999174a935c1ad0ea8748f399eb4553bd82a715a10b42d04afdef0f"
+    },
+    {
+      "path": "CROSS_DEVICE_SETTINGS_PROTOCOL.md",
+      "size": 2118,
+      "sha256": "c2bbf29bac9f53a5920a93d3cccf3b428ef7abb025dfb49462a9fbbf6da76ea3"
+    },
+    {
+      "path": "DESKTOP_COMPONENT_INVENTORY.md",
+      "size": 3467,
+      "sha256": "3cb6f7ecb4224b6f3ec40fb42e7b8cb04cdc2b743ea7dca41e1ffcc533d3afbe"
+    },
+    {
+      "path": "DESKTOP_SETTINGS_TEST_REPORT.md",
+      "size": 2172,
+      "sha256": "a38b129d762d5ef50eb25012ed3cca95c8e4ad50bad14fe9eddb96019f72af9b"
+    },
+    {
+      "path": "DESKTOP_VISUAL_VERIFICATION.md",
+      "size": 2206,
+      "sha256": "e49aa85d3407920e25b1144003d4b14dbada21ae5cd08255ee8e3a0d41c1ba06"
+    },
+    {
+      "path": "FEATURE_INVENTORY.md",
+      "size": 474,
+      "sha256": "6322eedfe0ceab8c0f2079a7f47b5a95702274a7a113931a686406c32926151c"
+    },
+    {
+      "path": "FINAL_FEATURE_COMPLETENESS_REPORT.md",
+      "size": 4700,
+      "sha256": "69a9ece0d3727f4c2363c226c2ed4fe231d6ba4ca9e86f4f9dabcc02ed10da3c"
+    },
+    {
+      "path": "FINAL_PERFORMANCE_REPORT.md",
+      "size": 5414,
+      "sha256": "7e8239c68697e7d84fa84c831db5279660835aa0fba7917ae27714a5e3c07db5"
+    },
+    {
+      "path": "FINAL_SOURCE_INVENTORY.md",
+      "size": 5053,
+      "sha256": "2c0027cd57f84c670dc2173c9d7276355cb406c6737b68e675a5a6fa01b8a885"
+    },
+    {
+      "path": "FINAL_TEST_REPORT.md",
+      "size": 3605,
+      "sha256": "4816f63235cef5968e346234a5d37189dd503effdf6568af850f04ce282064a4"
+    },
+    {
+      "path": "FINAL_UI_UX_AUDIT.md",
+      "size": 3818,
+      "sha256": "317e052c12bf8f31269d7db9c75bdaa971329037b9173dc07d5093b07415a326"
+    },
+    {
+      "path": "INSTALLER_SAFETY_REPORT.md",
+      "size": 3476,
+      "sha256": "9360d246804245ed45fc5f87c3236a22c887a7ec198bd84600a653c5ec596717"
+    },
+    {
+      "path": "LOCAL_BUILD_GUIDE.md",
+      "size": 458,
+      "sha256": "710e346c86b0f9585f35f4ae75375ccfe237b96f5b2fbc52e8c4871227a60bc3"
+    },
+    {
+      "path": "MODULE_PARITY_REPORT.md",
+      "size": 3163,
+      "sha256": "0b35d5a9c1f72c2a77ed55fe493b08b26744466ee36311fb4fa6299df69145a8"
+    },
+    {
+      "path": "NATIVE_BUILD_GUIDE.md",
+      "size": 2318,
+      "sha256": "2fb8e6d88b7c1289144d381e990f5fdd860d70aeb5ac09b647177cd79e6a9c10"
+    },
+    {
+      "path": "NATIVE_INTEGRATION_STATUS.md",
+      "size": 4088,
+      "sha256": "bedb59e98c20e655fcfc9ae00bbb339bb3c8f232c9e574556a6f03e11b7743d1"
+    },
+    {
+      "path": "PERFORMANCE_BASELINE.md",
+      "size": 3427,
+      "sha256": "27163ebbd7cdf10aeff9428f81c295a20deaca5ffe8931e55695db8f6e61ff91"
+    },
+    {
+      "path": "PHYSICAL_INTEGRATION_TEST_PLAN.md",
+      "size": 3874,
+      "sha256": "b2e7c31c4e306586bbeed3ff00dd439f921a47dbf72185b816dd037a965e4b07"
+    },
+    {
+      "path": "PRIVACY_AUDIT.md",
+      "size": 180,
+      "sha256": "682a1faee91eebee64a234499b7c087069e65867c3a3bde172ac6b9fecb367f4"
+    },
+    {
+      "path": "PRODUCTION_READINESS_REPORT.md",
+      "size": 1952,
+      "sha256": "75cc8cbf3bf444f438d14dbde413547999e91b2e5ee419f719c918811654299a"
+    },
+    {
+      "path": "PhotoStudio-Contracts/ANDROID_INTEGRATION_GUIDE.md",
+      "size": 2682,
+      "sha256": "a4c0d65877656a22c0b782f7c0d61f0b029a4c7e7c88ee98caff79710e358118"
+    },
+    {
+      "path": "PhotoStudio-Contracts/CHANGELOG.md",
+      "size": 2105,
+      "sha256": "68d9656b37149504d5f932d87d11a5dcbb26118bfe18d6b65f40c463838d64b8"
+    },
+    {
+      "path": "PhotoStudio-Contracts/COMPATIBILITY.md",
+      "size": 498,
+      "sha256": "0dc6000a9777eb210160d6a51e0f3eb20552f9ab596a99cc56980afd0f79f757"
+    },
+    {
+      "path": "PhotoStudio-Contracts/EVENT_PROTOCOL.md",
+      "size": 430,
+      "sha256": "83e442e19b8d84c7c930f6b8ca121f50a3cbfb60431b2d0b10103410fdbcd750"
+    },
+    {
+      "path": "PhotoStudio-Contracts/FEATURE_MATRIX.md",
+      "size": 3110,
+      "sha256": "a3e5c71cdfb33087f8962a3038c3b61cf09ead0d3da79cf2b1c7fd5d0830c9b4"
+    },
+    {
+      "path": "PhotoStudio-Contracts/REQUIREMENTS.md",
+      "size": 524,
+      "sha256": "178910c7805b4a8fefa87231cf1d0a271e77e96d45753b2b79de5baedc0d3717"
+    },
+    {
+      "path": "PhotoStudio-Contracts/SECURITY_MODEL.md",
+      "size": 779,
+      "sha256": "7d2415b48d852308f73977b141f86db6e5180eea61db656022fe6a3f54819a0d"
+    },
+    {
+      "path": "PhotoStudio-Contracts/SYNC_PROTOCOL.md",
+      "size": 701,
+      "sha256": "a96a8a481dcea715cbe51cecfd946ae027ec36e93d3be6b564f76b08f9cd1060"
+    },
+    {
+      "path": "PhotoStudio-Contracts/TEST_MATRIX.md",
+      "size": 363,
+      "sha256": "24e7fc1d2d09c922d083bd832ab8aeb762306bdd857f9965513eba9ff9447ec4"
+    },
+    {
+      "path": "PhotoStudio-Contracts/VERSION.txt",
+      "size": 48,
+      "sha256": "f65d2ff5aa22aee78cdfa9b8d0da44413c331dc2cedacdb11e674894139b6fc6"
+    },
+    {
+      "path": "PhotoStudio-Contracts/fixtures.json",
+      "size": 743,
+      "sha256": "14de050d34bece755fa7965cb371229f1d0c957efecf61914c7cda385be0d06d"
+    },
+    {
+      "path": "PhotoStudio-Contracts/mock_server.py",
+      "size": 1412,
+      "sha256": "8ce1c89630b490b068b91e0c8a3f44be139efd19778f669b707abcc358aa35a5"
+    },
+    {
+      "path": "PhotoStudio-Contracts/openapi.yaml",
+      "size": 14017,
+      "sha256": "f94323e3afc1a996e238f92bdc3dd622df49cfc8462061bcd5f852fb4659a36b"
+    },
+    {
+      "path": "PhotoStudio_Mobile_API/ANDROID_INTEGRATION_GUIDE.md",
+      "size": 2862,
+      "sha256": "88b77d537defba622fedf1dcab368375105688e007d2381671c70bee726d519f"
+    },
+    {
+      "path": "PhotoStudio_Mobile_API/openapi.json",
+      "size": 19037,
+      "sha256": "0384aa2a7cc0633568163169a6d3fff14fc0cf773414d16884c951e93a549068"
+    },
+    {
+      "path": "README.md",
+      "size": 1638,
+      "sha256": "8cdf4efd479525d180cb1e8e9f75217035e5a1c435eb5932126c6d78519d5710"
+    },
+    {
+      "path": "SETTINGS_PARITY_REPORT.md",
+      "size": 5051,
+      "sha256": "c279d11700837330cc53a96548a7df0a5f94a481261b104ab98a916c65d79d6d"
+    },
+    {
+      "path": "SHARED_DESIGN_SYSTEM.md",
+      "size": 2178,
+      "sha256": "df3619a382f302ba5a7fee7523c2c5c00f32825fd41bc4b88084f61dfd0f6d6a"
+    },
+    {
+      "path": "SOURCE_INVENTORY.md",
+      "size": 205,
+      "sha256": "380b76d4d66587a8abdceb23b2fbe6cd18cc0d61a5da56b6722137b4871b337a"
+    },
+    {
+      "path": "THEME_PARITY_REPORT.md",
+      "size": 2383,
+      "sha256": "098f80bbd6d4c566c05acce796df5a5416d6bcb9da00f8ce8e26112dd16f2983"
+    },
+    {
+      "path": "V9_AI_FACE_OPTIMIZATION_REPORT.md",
+      "size": 1800,
+      "sha256": "523f1876debb86b6cbde01a56a0f279193a9de459c678d805b38afdae671967f"
+    },
+    {
+      "path": "V9_AI_FACE_REVIEW_VERIFICATION.md",
+      "size": 2480,
+      "sha256": "02d2f5d31f0da1c3c1005a2e4d48df165c8939301b6482679b8cdd6893d96a8d"
+    },
+    {
+      "path": "V9_ALL_CONTROLS_FUNCTIONAL_AUDIT.md",
+      "size": 2775,
+      "sha256": "6e025be8f72d529b96ba2dbe67db2e448702abaa7aebc66295a9d086a99ed42d"
+    },
+    {
+      "path": "V9_ANDROID_AI_STUDIO_PATCH_PROMPT.md",
+      "size": 7268,
+      "sha256": "96f9a0ec242af80ae06ac94ba41ceb1fca4690fa64261f108e638c5bb29cafe0"
+    },
+    {
+      "path": "V9_ANDROID_API_TEST_REPORT.md",
+      "size": 4076,
+      "sha256": "fd87c2ddfaacf435e451448afd2c729e5b8a90698e2180f51502262673980fd4"
+    },
+    {
+      "path": "V9_ANDROID_BUG_TRACKER.md",
+      "size": 1653,
+      "sha256": "2ba124c610731821a38958e6c2c296752308d913643166cba7ac6ad7efa4f994"
+    },
+    {
+      "path": "V9_ANDROID_COMPATIBILITY_REPORT.md",
+      "size": 5144,
+      "sha256": "be35f278d44b681c39b97378a98ca627f1d3272b1a13df24bf6bebcb4cb9c39b"
+    },
+    {
+      "path": "V9_ANDROID_CONNECTION_GUIDE.md",
+      "size": 2415,
+      "sha256": "f75f4a3f7b3913f616daa700d1502c3dfb9dfb36046c29e8594622c98b13c27c"
+    },
+    {
+      "path": "V9_ANDROID_FEATURE_GAP_AUDIT.md",
+      "size": 6260,
+      "sha256": "48dfad7613cc1f53998d780cf46d339f96525713ebd230a3f506abad9e581d4d"
+    },
+    {
+      "path": "V9_ANDROID_INTEGRATION_TEST_PLAN.md",
+      "size": 2695,
+      "sha256": "ff68bb8a4ce7830e2e7723bba69cb565043db00e10c01ec0b79d0d56c86cdfc5"
+    },
+    {
+      "path": "V9_ANDROID_MASTER_IMPLEMENTATION_PROMPT.md",
+      "size": 845,
+      "sha256": "5ae3509ad0215fc5422fd4f77b93ad4a336aaf67a74d3f5d4f1a1a5f6005e832"
+    },
+    {
+      "path": "V9_ANDROID_PERFORMANCE_REPORT.md",
+      "size": 1266,
+      "sha256": "24675f528b25720c874782e746a6211c14163938ce2480e6f1b5821401f423a6"
+    },
+    {
+      "path": "V9_ANDROID_PHYSICAL_TEST_PLAN.md",
+      "size": 1512,
+      "sha256": "fd4b9fbe42d053b82ba17e8a3f8d4de3f720747140dd079979167fd8edb61677"
+    },
+    {
+      "path": "V9_ANDROID_PHYSICAL_TEST_REPORT.md",
+      "size": 949,
+      "sha256": "93d1c66cc56e08c58c060845366d75aa8c14bf5f4836d7ba0c1b56483951df95"
+    },
+    {
+      "path": "V9_ANDROID_SECURITY_REPORT.md",
+      "size": 2693,
+      "sha256": "ddf00b9ce6496f50838babc0669fa5e39377ef14d8d075444a35d3a1d7701a24"
+    },
+    {
+      "path": "V9_AUTOMATIC_POWER_RECOVERY_REPORT.md",
+      "size": 6301,
+      "sha256": "736ab709da9bba7418e99a6169f360e6fadc06981baf32f50d43a929331c05db"
+    },
+    {
+      "path": "V9_AUTONOMOUS_MASTER_PLAN.md",
+      "size": 5510,
+      "sha256": "0de15e03294cb76154a1f079ce594702411146c302239690a133612e3e84fd5b"
+    },
+    {
+      "path": "V9_AUTOPILOT_HANDOVER_REPORT.md",
+      "size": 6397,
+      "sha256": "f1941b22e968f66b4c0145549bd465dd226cecd9ff78a59956ba7c8b06a3b723"
+    },
+    {
+      "path": "V9_BUG_TRACKER.md",
+      "size": 4466,
+      "sha256": "8d27eac922af7295aa1af9497fc28894749672761caf6373db42726c0e8eb1bd"
+    },
+    {
+      "path": "V9_COMPLETE_CONTROL_AUDIT.md",
+      "size": 5457,
+      "sha256": "e065e2b62bd1b639ada523d08f907540357e6423851ae4565b18a44cb5f01114"
+    },
+    {
+      "path": "V9_COMPLETE_TEST_REPORT.md",
+      "size": 3108,
+      "sha256": "132e9fc9d9441871f6cc3bb54c87a563f3f09c18288947b931fae6ec88eb347d"
+    },
+    {
+      "path": "V9_CONCURRENCY_AND_MEMORY_REPORT.md",
+      "size": 1958,
+      "sha256": "ab89d50dfaf0ae8548fa78b85c0d53fca3d6a1d6df4e9eb8551a967f1ce5018a"
+    },
+    {
+      "path": "V9_DATABASE_INDEX_AND_QUERY_REPORT.md",
+      "size": 1644,
+      "sha256": "a3f14fb59a0edcf446df0be067e78d996e1146e3d8ae327a791ef84bb3b9b909"
+    },
+    {
+      "path": "V9_DESKTOP_ACCEPTANCE_REPORT.md",
+      "size": 2270,
+      "sha256": "a8ebbeb227bf8bb29d0d6637c8a05df9dfbb8b66cf66662fd7b2612657ecb51e"
+    },
+    {
+      "path": "V9_DEVELOPMENT_PROGRESS.md",
+      "size": 3333,
+      "sha256": "6d30c16f54cae521d5e1e8c6601e642f5249603827620f6642d5539cdf76e0f6"
+    },
+    {
+      "path": "V9_DEVELOPMENT_RULES.md",
+      "size": 246,
+      "sha256": "e964cdbf128d706466da50ac99b879df84e74c2bc3a0275ec261e2109e5691bf"
+    },
+    {
+      "path": "V9_DISTRIBUTED_PROCESSING_REPORT.md",
+      "size": 955,
+      "sha256": "bf3a21afb66f81a21feb1becc5929299b2f3f60452aa51bfb69fb8060cf88cd4"
+    },
+    {
+      "path": "V9_FINAL_ANDROID_REPORT.md",
+      "size": 2466,
+      "sha256": "ec2a61be201cbbd115d931e1f0d4a95da9ee2a4cfffb67b8b26779f3341e863c"
+    },
+    {
+      "path": "V9_FINAL_AUTONOMOUS_PLAN.md",
+      "size": 1890,
+      "sha256": "5b6ab0bafa6bc4101bc19bbb2abacf4c94f09410fd343d5fd9bb6fe4fd462cc7"
+    },
+    {
+      "path": "V9_FINAL_AUTONOMOUS_PROGRESS.md",
+      "size": 3345,
+      "sha256": "dcc8ae23f28f103618e65f4251aabddf5a8944905db7cb6ba2909a0c49354660"
+    },
+    {
+      "path": "V9_FINAL_BUG_TRACKER.md",
+      "size": 2265,
+      "sha256": "63b3618181722cdc8e40b7ca04d2645fbee6471f9df53da79a50cf262514fe18"
+    },
+    {
+      "path": "V9_FINAL_DEVICE_MATRIX.md",
+      "size": 1227,
+      "sha256": "cafd53dcc8a4c8e68fc20f49cc37f8d45326db9c3ea377054353d956bb54958f"
+    },
+    {
+      "path": "V9_FINAL_ECOSYSTEM_REPORT.md",
+      "size": 1117,
+      "sha256": "b6ba016efa9ce8ac039e3deb85317316c927987793ade04b088db722b3bd65af"
+    },
+    {
+      "path": "V9_FINAL_EXECUTIVE_SUMMARY.md",
+      "size": 1627,
+      "sha256": "68b0d72281e91a02d38b1d21ff4ca9bbe93abcb74c610d1248c9d6b7de62fd0a"
+    },
+    {
+      "path": "V9_FINAL_FEATURE_ACCEPTANCE.md",
+      "size": 884,
+      "sha256": "8e89980109a15f7229c3b00a0f8ec9ef2090af3b9c59b99ef62aecc5ccaccf0c"
+    },
+    {
+      "path": "V9_FINAL_FEATURE_MATRIX.md",
+      "size": 1464,
+      "sha256": "7a5441cf328358a17283e604f9fde79e564a2202331af796674bd24dc875fda7"
+    },
+    {
+      "path": "V9_FINAL_HANDOVER_VERIFICATION.md",
+      "size": 1175,
+      "sha256": "03160d81d1316a979f6081ea12a530fcc69c0723cb09aa89644bf113963ed538"
+    },
+    {
+      "path": "V9_FINAL_INSTALLATION_GUIDE.md",
+      "size": 2135,
+      "sha256": "184176f95d8b91b8027a7f55f388532a0ef33ab39949043761b81767796a74a0"
+    },
+    {
+      "path": "V9_FINAL_LOGO_REPLACEMENT_GUIDE.md",
+      "size": 565,
+      "sha256": "024612593a558bac28429859d726577cf2a0b62afa62aa63047ae245cbbec38c"
+    },
+    {
+      "path": "V9_FINAL_OWNER_ACCEPTANCE_CHECKLIST.md",
+      "size": 1964,
+      "sha256": "de18d463a837a53be42534512040e8b42abfad19cda8b82774c4f4d60ade3fc3"
+    },
+    {
+      "path": "V9_FINAL_PERFORMANCE_REPORT.md",
+      "size": 2380,
+      "sha256": "9abdf972756865f698e57c28588327ba7fdc9279fe3be8a35eaf0e42522f9f41"
+    },
+    {
+      "path": "V9_FINAL_PRODUCTION_MIGRATION_PLAN.md",
+      "size": 817,
+      "sha256": "759e1dd7918660640601b62c05b7e27ecca1f21158dd9a99d2462a826d266785"
+    },
+    {
+      "path": "V9_FINAL_RECOVERY_STATE.json",
+      "size": 1668,
+      "sha256": "21051288862993a5fe3f104fb79fdcaeaf5abc8ba45f83666dedeb6b742f5755"
+    },
+    {
+      "path": "V9_FINAL_REGRESSION_REPORT.md",
+      "size": 2251,
+      "sha256": "87232bf7d024a061ea4f2927b4fb43c726af16a25ad57e46fd6547f580a9d881"
+    },
+    {
+      "path": "V9_FINAL_RELEASE_MANIFEST.json",
+      "size": 2359,
+      "sha256": "cc4c407e903d4dcdc8a64d4742e36afaa64d0572b466d85f804204182e8e30b4"
+    },
+    {
+      "path": "V9_FINAL_RELEASE_READINESS.md",
+      "size": 6445,
+      "sha256": "10d1e37c20fdd7f84411fe60a51cf87b088e739328063efa47b0aae96ab5fa55"
+    },
+    {
+      "path": "V9_FINAL_SECURITY_REPORT.md",
+      "size": 1288,
+      "sha256": "815199f636eacfd65ee529b6590423744055bce382e3ef0c25032e6165e15a53"
+    },
+    {
+      "path": "V9_FINAL_TEST_RESULTS.md",
+      "size": 2514,
+      "sha256": "dccfaf06839b74e757a7a4ba05c9189bc45bdfee249af82d27ac8cd45fa0c772"
+    },
+    {
+      "path": "V9_FINAL_WINDOWS_REPORT.md",
+      "size": 1253,
+      "sha256": "6ca606d2f666e3532fdb4601e4da5a9c7e78ba21fb5809c77f387e7a058ee51d"
+    },
+    {
+      "path": "V9_FUNCTIONAL_TEST_MODE_SECURITY.md",
+      "size": 2261,
+      "sha256": "f112d66c9700e5885b00d187f49c34825f35e578c8e25274c0d1b7b2f650afb7"
+    },
+    {
+      "path": "V9_ISOLATED_PREVIEW_SAFETY_REPORT.md",
+      "size": 1080,
+      "sha256": "870eb9f311f81cc20a64d0d82c3edc7d78547b1f7a907e830a6c7ac89a86d9c9"
+    },
+    {
+      "path": "V9_LARGE_LIBRARY_SCALE_REPORT.md",
+      "size": 1243,
+      "sha256": "5503d72fd59d486a1aac4f29da17a7fd6f221ef892cf1853a5d996699089fdef"
+    },
+    {
+      "path": "V9_OPEN_SOURCE_EVALUATION.md",
+      "size": 5105,
+      "sha256": "ccd5eae9dc2387fe5d7cfbdacbb34dfc44fa702229c65da08d9d5276735b05d6"
+    },
+    {
+      "path": "V9_OPTIMIZATION_REPORT.md",
+      "size": 1981,
+      "sha256": "aedeaec96df01ee270405ad78b0d8e4607a41c7561e4156b4c256d6899948ea4"
+    },
+    {
+      "path": "V9_PEOPLE_OPTIMIZATION_REPORT.md",
+      "size": 1375,
+      "sha256": "ab217f5a5a85879dd5a4a6b3c2d96e802792ec882adeec0561fac1b4a9f63540"
+    },
+    {
+      "path": "V9_PERFORMANCE_BASELINE.md",
+      "size": 5653,
+      "sha256": "8ef60a77e687f129b0cea1b48ff0e42641f69eb658044c8785bb57911459d6cb"
+    },
+    {
+      "path": "V9_PERFORMANCE_COMPARISON.md",
+      "size": 1600,
+      "sha256": "8bcb2fb246d6826a1dd98fa5382ca62a86668e3a3454e1df38096d7bbb602d57"
+    },
+    {
+      "path": "V9_PERSON_SCAN_VERIFICATION.md",
+      "size": 2286,
+      "sha256": "6cd3b22f2c80c6269c7451fd4fe2569cc4434864b8fd3e0bda0d183920e3fd15"
+    },
+    {
+      "path": "V9_PRODUCTION_MIGRATION_PLAN.md",
+      "size": 2800,
+      "sha256": "8383dbc7185d48a08b15d32b88682473fefc2ff1ccad5cfb901f7c731d8188cf"
+    },
+    {
+      "path": "V9_REGRESSION_TEST_REPORT.md",
+      "size": 2023,
+      "sha256": "ae2e3df47345c7dade844093a65707e02852509c0e890c615721c70de66b9154"
+    },
+    {
+      "path": "V9_RELEASE_READINESS_REPORT.md",
+      "size": 1800,
+      "sha256": "d7e64887ca49324eb48a6035d156e076b5104da9ca2d0e1609cabc542efa69bb"
+    },
+    {
+      "path": "V9_REMAINING_BLOCKERS.md",
+      "size": 1516,
+      "sha256": "524b2ccd45b1606e91a1dd59c72e05b1b0ac3258b620b27c9450b5b439b4985c"
+    },
+    {
+      "path": "V9_ROLLBACK_GUIDE.md",
+      "size": 1197,
+      "sha256": "b7343fd5d747804bf854cd5828d8879c0167fda29fc4acf259b392a6d067e0e5"
+    },
+    {
+      "path": "V9_SECURITY_AUDIT_REPORT.md",
+      "size": 1856,
+      "sha256": "b84b5873b5627c3a773f27832debf843dde9a100dfa6f904fa1c073d3ac92901"
+    },
+    {
+      "path": "V9_STABILITY_AND_RECOVERY_REPORT.md",
+      "size": 1708,
+      "sha256": "88a93adb42cd0901dc2e0736e25bf4e96b7aebba71e56b8c1e0a003a99ac2de1"
+    },
+    {
+      "path": "V9_THEME_CONTRAST_AUDIT.md",
+      "size": 1880,
+      "sha256": "b09752afda5768b91c7506a75ce60a49ec9fc06fa2aaf66f3e2da451fe3f4e55"
+    },
+    {
+      "path": "V9_THEME_DESIGN_AND_GLASS_REPORT.md",
+      "size": 1704,
+      "sha256": "2093e96ab83ce508bab4cfe8678a6c4b913a7dad1554152a009b352579c085ff"
+    },
+    {
+      "path": "V9_UI_UX_POLISH_REPORT.md",
+      "size": 1575,
+      "sha256": "e84541a9713533a879f3b78b00ffb60d253e766f8b14a44fa20332db18333f6b"
+    },
+    {
+      "path": "V9_URGENT_COMPLETION_PROGRESS_2026-12-10.md",
+      "size": 2022,
+      "sha256": "2d886418366b7dafba8fee891d1f3e25cdf3660454af5e5b0d15c98c030f8e06"
+    },
+    {
+      "path": "V9_USER_ACCEPTANCE_FIXES.md",
+      "size": 3815,
+      "sha256": "4c49d94bea7d64ae6d90ca9ff5aa4efc01bd63945c95afacdb65b53e142217e5"
+    },
+    {
+      "path": "V9_USER_ACCEPTANCE_GUIDE.md",
+      "size": 1323,
+      "sha256": "fc71b06350cb45d10bb721eb9d37ec0b193b404558d0b7ff2c8ffde1b7ecd4f8"
+    },
+    {
+      "path": "V9_USER_RETEST_GUIDE.md",
+      "size": 2193,
+      "sha256": "411ff17142cfd8814c2cd93274a231d1a8f09b541b97e2ec0fe221b741d33c48"
+    },
+    {
+      "path": "V9_VIDEO_TO_PICTURE_OPTIMIZATION_REPORT.md",
+      "size": 1879,
+      "sha256": "2c419e7cff649558588bdb2b423a68781f4a0f003a1a7f1de813193f4222154c"
+    },
+    {
+      "path": "V9_WINDOWS_WORKER_BUG_TRACKER.md",
+      "size": 1098,
+      "sha256": "b91d03d8b83f8958e60019c760ac6cf7475562f04d38971e1261120c90298b90"
+    },
+    {
+      "path": "V9_WINDOWS_WORKER_PERFORMANCE_REPORT.md",
+      "size": 1855,
+      "sha256": "7165985f4784bac9be5b7f995295922c810462f2e73413165fbb25e4c4d0ef0b"
+    },
+    {
+      "path": "V9_WINDOWS_WORKER_PHYSICAL_TEST_REPORT.md",
+      "size": 1438,
+      "sha256": "9c473789a583c06de55d94e2788aacc921ef47c906116ccd3c05469e0da9f998"
+    },
+    {
+      "path": "V9_WINDOWS_WORKER_RELEASE_MANIFEST.json",
+      "size": 1793,
+      "sha256": "3c96a9392b3a59e7431d1337561729b0b006285ea67050ca4bfe8ab79bd2a558"
+    },
+    {
+      "path": "V9_WINDOWS_WORKER_SECURITY_REPORT.md",
+      "size": 1513,
+      "sha256": "a434d4ed05214d4de92dd0a5a1d16a3d600a7a78401436944aa7bcab2f25e6d6"
+    },
+    {
+      "path": "V9_WINDOWS_WORKER_SETUP_GUIDE.md",
+      "size": 2754,
+      "sha256": "2dcec1834abf20113a2ddc9892b5862afa4f3829d80c6d62e1d0cde84d8a61f9"
+    },
+    {
+      "path": "V9_WINDOWS_WORKER_TEST_PLAN.md",
+      "size": 2328,
+      "sha256": "aad8eb88df6cf1faedc6744effbc4c7fc6c67812769c5afc44373edfc35aaca4"
+    },
+    {
+      "path": "VIDEO_TO_PICTURE_ANDROID_HANDOVER.md",
+      "size": 2274,
+      "sha256": "83ce2fa1c5a66cc998f2edb880e1dd4cfc6e1ecca19edef9fae806a980a7f446"
+    },
+    {
+      "path": "VIDEO_TO_PICTURE_API_CONTRACT.md",
+      "size": 3265,
+      "sha256": "cd3abe3970f1b5999bb5b5b1fd399d1eb521c03b1e5199d39c5df3bb6bdfd5f5"
+    },
+    {
+      "path": "VIDEO_TO_PICTURE_IMPLEMENTATION.md",
+      "size": 7459,
+      "sha256": "f5e2fb6ea738532b8885817b5d61d8d82890179845c57e25b0ec2903a8f030be"
+    },
+    {
+      "path": "VIDEO_TO_PICTURE_PERFORMANCE_REPORT.md",
+      "size": 3055,
+      "sha256": "951ab27faccf5fefd0310751182dbfedb1ceb3943b8a7f1e54355c83c7bb16a6"
+    },
+    {
+      "path": "VIDEO_TO_PICTURE_TEST_REPORT.md",
+      "size": 3291,
+      "sha256": "df3c0f3ef0765a81e26a98b02f2a38dd621831011b1fa8a9706203721cf6f46f"
+    },
+    {
+      "path": "VIDEO_TO_PICTURE_UI_AUDIT.md",
+      "size": 3232,
+      "sha256": "eae978533fdfaa01f0ef7cb1d7a2d0dbc909cc3cf7597f11a9687e989ffc07a8"
+    },
+    {
+      "path": "WINDOWS_INTEGRATION.md",
+      "size": 219,
+      "sha256": "e90ad59f26588bd02823ca429f1c17b35cab5516faa2adffea3d0753619e9721"
+    },
+    {
+      "path": "android-reference/.gitignore",
+      "size": 583,
+      "sha256": "f826b14951a8f01737f8acaac5fc12c7425cbf991642f91839b84c2c125db0c4"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/API_INTEGRATION_STATUS.md",
+      "size": 3059,
+      "sha256": "3a05187fe20ec414796669cda63fa1462fa1a90472cea6f0bff9a57cb62f11ee"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/APK_BUILD_REPORT.md",
+      "size": 1644,
+      "sha256": "b825b46fcc528b9e36003d1010b97d0bd7a7fc1e2197a14570fa1d3319ed890b"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/BUILD_TEST_REPORT.md",
+      "size": 3003,
+      "sha256": "59b5bc82a6863f73548957748759faffb0eb85f44203ccdf2efc4945c5e99653"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/ERROR_ROOT_CAUSE_REPORT.md",
+      "size": 3377,
+      "sha256": "3504ae4bb97eb2212422e340d8c54e4abd4c15212ef26223abac2d9f8e347c92"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/FEATURE_MATRIX.md",
+      "size": 6427,
+      "sha256": "0f0f569e5d00536b00b02a66f8b46cc655027ceae7fe00c36c5e96dd3acc455f"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/PERFORMANCE_REPORT.md",
+      "size": 2585,
+      "sha256": "d8e70ec454989ca338fca02d0ab1b0d728726d48c835aa0323450e72c81801db"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/PHASE_PROGRESS.md",
+      "size": 3349,
+      "sha256": "52713901b82aa1fb5c715811628c140b4ecf76ff69ca9dfe8ad262834e9b6d69"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/PROJECT_STATUS.html",
+      "size": 12383,
+      "sha256": "595d28b29c3e1689ba88f4b7d65faaefe4f95fd57ad085041e4d2ba70685dd56"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/PROJECT_STATUS.md",
+      "size": 5787,
+      "sha256": "5369093579735ae314111a9176f5c31549d5c1d961b0bc649815304ee914400c"
+    },
+    {
+      "path": "android-reference/PROJECT_STATUS_REPORT/REMAINING_WORK.md",
+      "size": 2015,
+      "sha256": "f65d342d7cc33107a4e9421747b25d0af27842b35eb1ae8afb3f9f2a3e0b2b9e"
+    },
+    {
+      "path": "android-reference/app/.gitignore",
+      "size": 6,
+      "sha256": "5c3174b74edc6f2b9e0743594b8bd3c7f31e4f4405758cc9872b3fe1de1d28b4"
+    },
+    {
+      "path": "android-reference/app/build.gradle.kts",
+      "size": 6361,
+      "sha256": "19eec192bdf4e3222b78138575625798fa116d03266cf9a41fc0c032438718f3"
+    },
+    {
+      "path": "android-reference/app/proguard-rules.pro",
+      "size": 1093,
+      "sha256": "f0d951f4ec67af57d3ba2a8c64500cd5fd1e2949b076ea19fbe99fd52eae66a9"
+    },
+    {
+      "path": "android-reference/app/src/androidTest/java/com/photostudio/gallery/ExampleInstrumentedTest.kt",
+      "size": 673,
+      "sha256": "4988540167d655e8c97833b03a99750584b7a3d4a4835003742277bf551d8a9a"
+    },
+    {
+      "path": "android-reference/app/src/androidTest/java/com/photostudio/gallery/Phase1FoundationInstrumentedTest.kt",
+      "size": 4098,
+      "sha256": "2044457ff08cc9969ca35f61842ba1f1fc67a85addfeaf8bda8c017108de0966"
+    },
+    {
+      "path": "android-reference/app/src/main/AndroidManifest.xml",
+      "size": 5172,
+      "sha256": "e1c50dc86fb087d3b610d0173a55bbf516cd1727487fb4327c8802eb09e119ac"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/MainActivity.kt",
+      "size": 32797,
+      "sha256": "ab7d0cf2e62e6dbfc4fb5347b1e0814021db67acc82a488353cc7b7b2a836f42"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/NotificationChannels.kt",
+      "size": 1194,
+      "sha256": "499506da59cae35253a47fe1f6107a5ddd4a8424321d99df77d54adc67c8a256"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/PhotoStudioApp.kt",
+      "size": 2905,
+      "sha256": "0339dfc989f0666bae66f1e79db3ac504d0bec252f870aedc952e94062d41663"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/RootViewModel.kt",
+      "size": 10230,
+      "sha256": "9707d128b451398a000b022da42d93a8b8cdbc0a651cfe7b49ae2341de5f08e7"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/cast/CastAndDlnaManager.kt",
+      "size": 14756,
+      "sha256": "b5850ec76cad2ed13c7bf2653eb608cc342031be751596219a01581582a0494d"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/cast/CastAndDlnaSheet.kt",
+      "size": 12132,
+      "sha256": "239bfbf9fd3e27e4745344ef87e851704b9894d300ca16b78ed56f8ab6f19029"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/cast/DlnaUpnpClient.kt",
+      "size": 16625,
+      "sha256": "f11a108986c2c50c8e0c8b2e9d958f00bbb62800b1ba3f74df998b7bf6d13af7"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/cast/LocalCastMediaServer.kt",
+      "size": 13124,
+      "sha256": "2cc1d82686e1186dbcc1eabca73b4d2c413fdf72a6e1c425b9b4fc22f70baab3"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/sync/BackupSyncWorker.kt",
+      "size": 4149,
+      "sha256": "39b6132c9a4834bcc6aaddd1a73fde932c7460f4d7f20511745033296cae9cc1"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/sync/BootReconnectReceiver.kt",
+      "size": 4782,
+      "sha256": "57ef074145aa20cf6feebac5c4406a1427f3992a26fefb84091e47c6ae48de7d"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/sync/LiveEventCoordinator.kt",
+      "size": 3741,
+      "sha256": "c34198a2074184af4c430f7cb78282ded9fc210a011c7f4ebc039d2d072327ba"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/sync/SyncEngine.kt",
+      "size": 38180,
+      "sha256": "db072a450c2327166b2e5e42307e70697948f3958968b2434f56e62bcea96bdc"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/tile/BackupQuickTileService.kt",
+      "size": 722,
+      "sha256": "84682284cd8416d75ec2523ebd24ece45ca2a130ec7e3a58d458dc1f583d603e"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/ModuleCustomizerSheet.kt",
+      "size": 15002,
+      "sha256": "35c467f16aa5af00f5b508ddfa1aa0bb83aa9199130ca10715db4b74c01426a9"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/MoreFoundationScreen.kt",
+      "size": 33405,
+      "sha256": "4362a1530b33292e97e50de406a5f9a379bfef61b7483d9323d723b85053667d"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/NavigationComponents.kt",
+      "size": 31725,
+      "sha256": "5c40b7591426c628e7922131301af2e911a25368a8fe996635cf9050f2b615b3"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/PhotoStudioRootScreen.kt",
+      "size": 54670,
+      "sha256": "57e6750f409924e88055dd38bc8b94d40bdae3a00fdf85defac4e7e1e037974d"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/RootScreenContracts.kt",
+      "size": 12037,
+      "sha256": "d6fcb67b0aa94ab7303b6d23bdb164d28bf33d721634f453eef49be601e90d42"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/SettingsRegistry.kt",
+      "size": 16899,
+      "sha256": "50665f046fefe94ba509f40ffac20ed6650220e593953a75b2d82401de880af0"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/SettingsScreen.kt",
+      "size": 16251,
+      "sha256": "804b3f729eaaed1f37a20173206c580dc608c87fbe44622fa4a57f4d79bdb74d"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/SettingsSubpagesAppearanceAndMedia.kt",
+      "size": 14460,
+      "sha256": "03f6c6936d2c08ae0a7a7eb7ea88153953fea039bb8719006608ea0ad7e4bbfc"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/SettingsSubpagesConnectivityAndSystem.kt",
+      "size": 23425,
+      "sha256": "b1afec19bf9e5ffda70849a59ddbaf48104c9bf3e33261a4938094c731eb21c0"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/ThemeStudioComponents.kt",
+      "size": 19422,
+      "sha256": "cd66b2c4dc5b9e19262ba1c896a39ae6726b9b7674a42a27ed97ee3df1bea2b4"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/designsystem/GlassSurfaceComponents.kt",
+      "size": 17137,
+      "sha256": "94c2be6c7e02915c8294c77930e1910ef536d56edb3dfaa27cc574090ba78d0b"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/designsystem/GlassTelemetryAndCards.kt",
+      "size": 27227,
+      "sha256": "ce8f4adf15b6f49c7128697a79d9e2029b74012813fa7e72b71dddf7845b3be2"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/designsystem/PhotoStudioChartsAndFeedback.kt",
+      "size": 10090,
+      "sha256": "e9c7f4f9f234962c2d4839ed1da7191fde731a0b4401b1265d76a433b94d23a3"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/designsystem/PhotoStudioComponents.kt",
+      "size": 10318,
+      "sha256": "ac25cce1f567338782d4c82e78c827d3c1768e238a754cfad0943d7c294238f6"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/editor/PhotoEditorColorHelper.kt",
+      "size": 3109,
+      "sha256": "91ee27a4ed1bd9f300382d0c51186aa71dc2be8233151e155c008dcaa529e2a2"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/editor/PhotoEditorScreen.kt",
+      "size": 34115,
+      "sha256": "cb72d57bae989c0346da247d8c4821ec366fe858f76684c9857d976b73ecf4ad"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/editor/SlideshowAndCompareScreen.kt",
+      "size": 6939,
+      "sha256": "62f4d4b78cfdbe3d4317b2d70f1092d17562495076bdd1c1587b9d4f18f85c4d"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/editor/VideoEditorScreen.kt",
+      "size": 20553,
+      "sha256": "0f398baeffa6cc3df8271b0d802d3f3ba22ea223a6880d36c9abad7cf2321e9b"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/extras/ApkUpdateManager.kt",
+      "size": 9975,
+      "sha256": "938e8e10076b1a02956267cc8d1b8c9e96721bdc68a9b8f9ad14a6a18bbec614"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/extras/ApkUpdateSheet.kt",
+      "size": 4806,
+      "sha256": "fb33746ad0655e802902450b377d899944270c2e9e794b58fc0b6dc449719218"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/extras/DocumentViewerScreen.kt",
+      "size": 6634,
+      "sha256": "15d6b9d42f96f0a8d02444799eafa919e5ad319382cd823de8dc4efb87c36f58"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/extras/GeoJsonMapHelper.kt",
+      "size": 8193,
+      "sha256": "5e7b1228b714e57297d3fb5b269ec20cf138eb680c40443d1db45d89579c23d4"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/extras/PhotoMapScreen.kt",
+      "size": 29621,
+      "sha256": "8eefacd0598b00634f15d9dbcd1c0552219ad059a4c0df23245407c793d2bacb"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/gallery/GalleryAlbumsAndFoldersScreens.kt",
+      "size": 33971,
+      "sha256": "e3cead9e6fbbd626b42415dc457bbba608436ff44e5f341c97e8751a18b2a051"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/gallery/GalleryMediaViewerScreen.kt",
+      "size": 22307,
+      "sha256": "f2930dd8b8dd54543eebfd552afed7bfc87439c80bc1fd1c7685f469c81a1e23"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/gallery/GalleryScreenViewModel.kt",
+      "size": 24173,
+      "sha256": "7664cf0caeb4aa950c245cb411ba096043640c01849b82a97465e3372c9e234a"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/gallery/GalleryTimelineScreen.kt",
+      "size": 20489,
+      "sha256": "4b409d9816e5f761a20723ab03e3dba85e7a15a48c614808c2dafb5ab9cad77e"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/gallery/GalleryUiComponents.kt",
+      "size": 36262,
+      "sha256": "a9ee82f47fb31f91a7390be5cdff99bfafa947d7c26dce5ee86055ce2fe9df83"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/pc/DesktopConnectionViewModel.kt",
+      "size": 67323,
+      "sha256": "cc63e7f6ce0db501e480415c8c0611eb54301ccc904bef9ead0162839a196384"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/pc/PcControllerScreen.kt",
+      "size": 33020,
+      "sha256": "e5963d6d7205693d54e2fa3a809d5be3ce9e3432a597a83482b9a4fb3afddc22"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/pc/PcGalleryBrowserScreen.kt",
+      "size": 29731,
+      "sha256": "11c179d94d0eed0d5ad40d44ad3c461f7c2cd0e8c69ff4e16ee4a6b46221519f"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/pc/PcTaskWorkerScreen.kt",
+      "size": 25996,
+      "sha256": "5348e12fff57ff9c16b2f6cc6a98ce0392cea9d36c7bcaaad32f5a5e03f361b7"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/pc/PcVideoToPictureScreen.kt",
+      "size": 18335,
+      "sha256": "8e2dde08e78d93f3f77113afbbd1b97a442ad1fffdcfd4b74e925d6bf937cad7"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/pc/QrScannerSheet.kt",
+      "size": 9511,
+      "sha256": "1498e01cd5e72ca886a265d13919541e513393f8bd08110cbe6059ceee31520a"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/people/PeopleScreen.kt",
+      "size": 28332,
+      "sha256": "6744644d07613bc989db03c7c00a59f02c65cb669d7ec6a0a165b9d417bf1714"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/people/PeopleViewModel.kt",
+      "size": 13047,
+      "sha256": "b9789c0e1cfb1031919d8dcb6633062de658662af772d5a3b7af8f41b6214daa"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/sync/SyncScreen.kt",
+      "size": 30167,
+      "sha256": "54263349de8277c1484a50553a50ce6c350a3396094e004422552d07b66e949f"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/sync/SyncViewModel.kt",
+      "size": 17358,
+      "sha256": "5387f2c79bf752d5db3d88bef6553110538e882af222fff1aad8ebe3c0403a66"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/theme/Color.kt",
+      "size": 4075,
+      "sha256": "dcbbf7dbefbdb5829bfc09314757fc6f50f3891a221b2365edd8035e3d377cd1"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/theme/Theme.kt",
+      "size": 38109,
+      "sha256": "0676a7ecb0f54ed980781738eb44988fef46327b1ee4cb3d0b90ee8144982baa"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/theme/Type.kt",
+      "size": 4467,
+      "sha256": "f587249472115956da72c66c911b72ecb155768e8821cbcb4f96b5c4f0b704fd"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/vault/PrivateVaultScreen.kt",
+      "size": 18983,
+      "sha256": "06bd3d9c65edea4b12f34816ccc1128e6c67d2c02cccc2029ce9297601b4834b"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/ui/vault/PrivateVaultViewModel.kt",
+      "size": 14846,
+      "sha256": "5927ca540a3945f1dbb69a37ac0f91a4f5226447ba48941540b9059ad0422265"
+    },
+    {
+      "path": "android-reference/app/src/main/java/com/photostudio/gallery/widget/PhotoStudioGlanceWidget.kt",
+      "size": 4483,
+      "sha256": "7c3429ec7b3b8343bdbbaa81df031c8c1bb93d00da35b2e0cc7c2dccdace6478"
+    },
+    {
+      "path": "android-reference/app/src/main/keepRules/rules.keep",
+      "size": 614,
+      "sha256": "3360933d855d7349ea57a42ad3a2c6b84f6158d912e1e7262e0c79d359bb1772"
+    },
+    {
+      "path": "android-reference/app/src/main/res/drawable/ic_launcher_background.xml",
+      "size": 5606,
+      "sha256": "ed423c73a6f40a4d2909f0901e60527b3a807cd59e1b5593bcaae1808b1c6321"
+    },
+    {
+      "path": "android-reference/app/src/main/res/drawable/ic_launcher_foreground.xml",
+      "size": 1702,
+      "sha256": "01d1a6a6c1234eb7fe270d097eb283d72b9c95ae5118886f1b6573aad280f1f7"
+    },
+    {
+      "path": "android-reference/app/src/main/res/font/inter.ttf",
+      "size": 66592,
+      "sha256": "db2007cac3f58427030755b0ff368cceef98dc503cf6d3d2aa366a4743f9749f"
+    },
+    {
+      "path": "android-reference/app/src/main/res/font/jetbrains_mono.ttf",
+      "size": 57404,
+      "sha256": "a187c78346862e42584d87a3b9d681b4f76860e8ccf0227ac970b1ccdc9df25c"
+    },
+    {
+      "path": "android-reference/app/src/main/res/font/plus_jakarta_sans.ttf",
+      "size": 29468,
+      "sha256": "3632e5fe3fbece3917f7347ba91fbb6fa06d120af55b387f1e2067c170f92faf"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-anydpi/ic_launcher.xml",
+      "size": 343,
+      "sha256": "88f7653499ef524126ea5018a99baf9cc3269e7e584d6205dfdd76db39f39cc0"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml",
+      "size": 343,
+      "sha256": "88f7653499ef524126ea5018a99baf9cc3269e7e584d6205dfdd76db39f39cc0"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-hdpi/ic_launcher.webp",
+      "size": 1404,
+      "sha256": "dd00996198640ed28fbc09cdcd7a3807cf8707f3eb255b659634da3ca6a6ff01"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-hdpi/ic_launcher_round.webp",
+      "size": 2898,
+      "sha256": "1ed73f5341a69d3b41c7e02e126803f50cc8c3284adf4bbb737f0c93577aef07"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-mdpi/ic_launcher.webp",
+      "size": 982,
+      "sha256": "846219e6f72fe9a6c104ca8919cbee36a101e7d2ff8da9da67b689a5888f060d"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-mdpi/ic_launcher_round.webp",
+      "size": 1772,
+      "sha256": "4e2c58b91de01130e6479e00cbbaaf6e77cd961dd2c8e303cf13cd077fa92632"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-xhdpi/ic_launcher.webp",
+      "size": 1900,
+      "sha256": "398340dad816fc9a6338cb151a8cf1e45b926f9bfb70628b24c4bd2523cc94d4"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-xhdpi/ic_launcher_round.webp",
+      "size": 3918,
+      "sha256": "91b490aef86574901137f0a252272e1f1add99c1ad709e0696ed68929b88d261"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-xxhdpi/ic_launcher.webp",
+      "size": 2884,
+      "sha256": "58ae87fa0c5b5d1562d27fd648d2c061553fe20e3ed570bde588162d01ea7a27"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.webp",
+      "size": 5914,
+      "sha256": "3009fad079f5772f30ecd767f98924367fbe0f81c30048d672d4fda2d5ca7d12"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+      "size": 3844,
+      "sha256": "f98fef5bc3bfe5b65692c40ad1cbae2bec4faf9f1b249c397626740db71b62d8"
+    },
+    {
+      "path": "android-reference/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp",
+      "size": 7778,
+      "sha256": "5faf033745c8c882c43bb1b372d4e4a5890caec63d9892a2e756c954108b85dc"
+    },
+    {
+      "path": "android-reference/app/src/main/res/values-ta/strings.xml",
+      "size": 15489,
+      "sha256": "5c7036658d22cb08355f5078ec2929879ae9d59b64f4269ceb63b947296f5605"
+    },
+    {
+      "path": "android-reference/app/src/main/res/values/colors.xml",
+      "size": 64,
+      "sha256": "bfbb57a7801bd4275be84b2dc91bcfa4d5d71a7db4f40edd8dbd7681c8665495"
+    },
+    {
+      "path": "android-reference/app/src/main/res/values/strings.xml",
+      "size": 10083,
+      "sha256": "64994018929884030a2745dc331dcfd503a1e3bfff1cf750dba6ffb858a35738"
+    },
+    {
+      "path": "android-reference/app/src/main/res/values/themes.xml",
+      "size": 153,
+      "sha256": "f3be40880b060041af4ec40b824b67a6cf1c4445db3d7abe197b57e0513107af"
+    },
+    {
+      "path": "android-reference/app/src/main/res/xml-v31/photostudio_widget_info.xml",
+      "size": 491,
+      "sha256": "fc2f5a32839f534c9ffdfcba9157d116df7b8924786f727f668e23c6b91621d5"
+    },
+    {
+      "path": "android-reference/app/src/main/res/xml/backup_rules.xml",
+      "size": 478,
+      "sha256": "6cf1a27e6807b1d24e41d3fbe7ddc1bfe1f42226027964f6eaf477d71b43b283"
+    },
+    {
+      "path": "android-reference/app/src/main/res/xml/data_extraction_rules.xml",
+      "size": 551,
+      "sha256": "cb1fc47ab4a984530ed60e0e6ee638929c3038290e7e7e0b4b03a3a30fbe7381"
+    },
+    {
+      "path": "android-reference/app/src/main/res/xml/file_paths.xml",
+      "size": 365,
+      "sha256": "533d0731bdf1bef8d5fbbcaca3ebcf75abbd5058763b1772adc58324abcab32f"
+    },
+    {
+      "path": "android-reference/app/src/main/res/xml/network_security_config.xml",
+      "size": 557,
+      "sha256": "7ea20eb765f38a40e742cc5c0c71094a937a7172ad91dbe16225687ef4a5711d"
+    },
+    {
+      "path": "android-reference/app/src/main/res/xml/photostudio_widget_info.xml",
+      "size": 426,
+      "sha256": "f1c3be6025b8c70dcaf3161a719a5ffa640666fe1cda4e77614a67a99a32528a"
+    },
+    {
+      "path": "android-reference/app/src/test/java/com/photostudio/gallery/ExampleUnitTest.kt",
+      "size": 347,
+      "sha256": "54fa9925288321ef45eb62daeda8d8a2cad50e04eea5b5ef4189be1377b3166a"
+    },
+    {
+      "path": "android-reference/app/src/test/java/com/photostudio/gallery/Phase1To13FeatureUnitTest.kt",
+      "size": 3707,
+      "sha256": "5d749bba0ade2d87abb7e3083c080ca370e681c5d081cf18265abcad2e8b58d9"
+    },
+    {
+      "path": "android-reference/app/src/test/java/com/photostudio/gallery/SettingsReorganizationAndContrastTest.kt",
+      "size": 8177,
+      "sha256": "2a80400a57acb1a7d489e3b77d77fe2878abb2d7196e64532bc5daa7e06fa73a"
+    },
+    {
+      "path": "android-reference/app/src/test/java/com/photostudio/gallery/Step4FeatureSecurityUnitTest.kt",
+      "size": 11080,
+      "sha256": "dee91867e2d06fa041964f93622e8ab62db4287c779934907ae5f64e2d0dc471"
+    },
+    {
+      "path": "android-reference/app/src/test/java/com/photostudio/gallery/SyncAndSecurityUnitTest.kt",
+      "size": 10524,
+      "sha256": "1443fc61885bb0c417e1e8b8fd2e3a7cbb205ad561aea94c272a6e216a29975a"
+    },
+    {
+      "path": "android-reference/app/src/test/java/com/photostudio/gallery/ThemeAndNavDesignSystemTest.kt",
+      "size": 8016,
+      "sha256": "ecf9d94adc4fe785b89bca46ebb98170f2fe2dac5c6b1c9bb6731cd9064b0b81"
+    },
+    {
+      "path": "android-reference/build.gradle.kts",
+      "size": 456,
+      "sha256": "af4eee6487006237af3cc7d6a0f4e3721d078c9ea7aa3a68d8ecf5961c339295"
+    },
+    {
+      "path": "android-reference/core/media/build.gradle.kts",
+      "size": 1724,
+      "sha256": "7f9d8d31c8743fef80486ccbc5692334135e644216fa46c4777ff81225fe69b6"
+    },
+    {
+      "path": "android-reference/core/media/consumer-rules.pro",
+      "size": 130,
+      "sha256": "1029e5b770bc04335068d4f261689f55f9bd57fc396bd5d5821ce18765d0bdc3"
+    },
+    {
+      "path": "android-reference/core/media/schemas/com.photostudio.core.media.db.PhotoStudioDatabase/1.json",
+      "size": 9923,
+      "sha256": "9469c8fab1f723f1021413bde42ab8f9cff8b886d3b27c197d2bb7f50f7b4d14"
+    },
+    {
+      "path": "android-reference/core/media/schemas/com.photostudio.core.media.db.PhotoStudioDatabase/2.json",
+      "size": 13876,
+      "sha256": "1e2761e9888713ccbbdbee311fb2b82a080f04a572422c2c58daca43c7ca7701"
+    },
+    {
+      "path": "android-reference/core/media/schemas/com.photostudio.core.media.db.PhotoStudioDatabase/3.json",
+      "size": 22496,
+      "sha256": "b1bc40f074a0f0400a9f84405a243517a5d475ebdeb49097e833167f6884ac05"
+    },
+    {
+      "path": "android-reference/core/media/schemas/com.photostudio.core.media.db.PhotoStudioDatabase/4.json",
+      "size": 23773,
+      "sha256": "f05d24f0d6a95c75a8a7f16aaae5f2824ad8d489e4b10890f440e25a6ab7003c"
+    },
+    {
+      "path": "android-reference/core/media/src/androidTest/kotlin/com/photostudio/core/media/RoomMigration1To2Test.kt",
+      "size": 2114,
+      "sha256": "4b5bc7835df85640d3e78cf67f5efb5a26b199b5bd098a79623f0514a462304f"
+    },
+    {
+      "path": "android-reference/core/media/src/androidTest/kotlin/com/photostudio/core/media/RoomMigration2To3Test.kt",
+      "size": 2420,
+      "sha256": "f4ccc11981dc30265fb401a09f0a3f7a78a30cc63b806419e3efc7a71c440ec0"
+    },
+    {
+      "path": "android-reference/core/media/src/androidTest/kotlin/com/photostudio/core/media/RoomMigration3To4Test.kt",
+      "size": 2830,
+      "sha256": "bb8dd3066cc79ed8c9962a0436cd1296e175769cdcc36ebc91509e422b4d6f66"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/AndroidCapabilityProvider.kt",
+      "size": 2101,
+      "sha256": "38aaed8338ddd0d1cc43b3cf7f6ee88c4b05379d4c4ba8380bd0cea89045ce36"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/DeviceMediaScanner.kt",
+      "size": 14634,
+      "sha256": "145c1390b2cc9cdf3ec054ab1414798e6413c52560c8b17c0eda7290625b1968"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/ExifReader.kt",
+      "size": 3883,
+      "sha256": "4184785cea963a5a3eb86b29d9a9aeee993cb7dc34c37e87466318cc061449bc"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/LocalGalleryRepository.kt",
+      "size": 21399,
+      "sha256": "c425994021a92af51c3049d67c73fbc47289f2f2394d91ea175d140c247ef49d"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/MediaEntityMappers.kt",
+      "size": 4995,
+      "sha256": "f5d1996bedaa8a3b2efc835f0a8b3c8a1967d479dcded95bb6f6c9ad3442cd58"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/MediaFileActions.kt",
+      "size": 15657,
+      "sha256": "957179c488bbba71b43d8265fb58a84a6ee0d9109f2858f544ed0ce8f22a9bbf"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/MediaPermissionHelper.kt",
+      "size": 3146,
+      "sha256": "7c3f5fbc2f10abf3a634b2efee502493f17621ef6519e464c4015a482ff2980e"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/db/Daos.kt",
+      "size": 14718,
+      "sha256": "68eacde99ecabee12a66779b395e236ba500f41f667f6d7c2aef1ba8b20acefc"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/db/Entities.kt",
+      "size": 4110,
+      "sha256": "1e9659a732567a9bd3274121cd4b636dff3489a08617f1d1a929b8f6f762c085"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/db/MediaDatabaseModule.kt",
+      "size": 2112,
+      "sha256": "397c8c5dffaba5d82e26b97781649c200020ec583b78001371a5556e52d3762f"
+    },
+    {
+      "path": "android-reference/core/media/src/main/kotlin/com/photostudio/core/media/db/PhotoStudioDatabase.kt",
+      "size": 7549,
+      "sha256": "3c44478d6b74111669057b7d203b02d68f9c37a79049bf8e167f917b50f3249a"
+    },
+    {
+      "path": "android-reference/core/media/src/test/kotlin/com/photostudio/core/media/GalleryUnitTest.kt",
+      "size": 6840,
+      "sha256": "f975a45f276d01851d45840b2ba65449cd2ff10942bb4bc9621f50b8cdff79a5"
+    },
+    {
+      "path": "android-reference/core/media/src/test/kotlin/com/photostudio/core/media/MediaCapabilityLogicTest.kt",
+      "size": 2210,
+      "sha256": "198d9ff7f9a2efd4f79df39470ac6d563d37bc05672e0853715cd27b0bf02bec"
+    },
+    {
+      "path": "android-reference/core/model/build.gradle.kts",
+      "size": 484,
+      "sha256": "c147ed04dd4df574b932261c688ddc3dfc0be4986e35697392dd2b9764cbb0e9"
+    },
+    {
+      "path": "android-reference/core/model/src/main/kotlin/com/photostudio/core/model/CapabilityModels.kt",
+      "size": 931,
+      "sha256": "8f947413414d212309623ce77a2d3f1c33e9663430f526333bdcc8dcef682e61"
+    },
+    {
+      "path": "android-reference/core/model/src/main/kotlin/com/photostudio/core/model/DesktopContractModels.kt",
+      "size": 27870,
+      "sha256": "a59cac10364dfc18c007d6ddd9c0ac8b25a275e0dd48fdd49b6155f707450057"
+    },
+    {
+      "path": "android-reference/core/model/src/main/kotlin/com/photostudio/core/model/GalleryDomainModels.kt",
+      "size": 2180,
+      "sha256": "620af049a5fb048beb7a0e32b7b09b39644392291822fa34cf5d175c4399c65b"
+    },
+    {
+      "path": "android-reference/core/model/src/main/kotlin/com/photostudio/core/model/MediaModels.kt",
+      "size": 1248,
+      "sha256": "f63910c713d944d40b92f5dcc14d9c4ec388ba554cc113e8108945e53b07e052"
+    },
+    {
+      "path": "android-reference/core/model/src/main/kotlin/com/photostudio/core/model/ThemeAndNavModels.kt",
+      "size": 5719,
+      "sha256": "0e667ab17ed9b07a5372f045b464687306a2cea061919c204675fb50fcea1469"
+    },
+    {
+      "path": "android-reference/core/model/src/test/kotlin/com/photostudio/core/model/ModelContractTest.kt",
+      "size": 4408,
+      "sha256": "ea9c576b7432850716851107e2fba9918ef37e1ad9e0a2c9da2d1909c3988678"
+    },
+    {
+      "path": "android-reference/core/network/build.gradle.kts",
+      "size": 1101,
+      "sha256": "53fdad9662907f415a92dde93ad66c96c7aab0f9477d40f08903b07bbf92d807"
+    },
+    {
+      "path": "android-reference/core/network/src/main/AndroidManifest.xml",
+      "size": 429,
+      "sha256": "e2f2032ba38c437585abc05b52b922f467b08642d3a1bc40610d90c2cd2c4b79"
+    },
+    {
+      "path": "android-reference/core/network/src/main/kotlin/com/photostudio/core/network/DesktopApiClient.kt",
+      "size": 63770,
+      "sha256": "3ed095ef8d6c0fdaab32b2317d468c314eda1903005c76635b9d0f56d2b6a4e0"
+    },
+    {
+      "path": "android-reference/core/network/src/main/kotlin/com/photostudio/core/network/DiscoveryManager.kt",
+      "size": 5997,
+      "sha256": "8d5ea2f41cd208552fa7de7e7a5b824001440f02ef328522e9832c311d0b26de"
+    },
+    {
+      "path": "android-reference/core/network/src/main/kotlin/com/photostudio/core/network/LanNetworkMonitor.kt",
+      "size": 4573,
+      "sha256": "42c55a03acb8500fbd5f95e744f112e04d906e56eaf11d7cc64581338e7d8a77"
+    },
+    {
+      "path": "android-reference/core/network/src/main/kotlin/com/photostudio/core/network/LiveEventsClient.kt",
+      "size": 7273,
+      "sha256": "8ed53def4c66c11efef833716264503eb7bc565e93764d9637038115b8a023c1"
+    },
+    {
+      "path": "android-reference/core/network/src/main/kotlin/com/photostudio/core/network/NetworkModule.kt",
+      "size": 862,
+      "sha256": "8948cc51ebc41bf5ed7290428eedf3f8f0e802941a60215e0b1c1e7722f40ca8"
+    },
+    {
+      "path": "android-reference/core/network/src/main/kotlin/com/photostudio/core/network/OkHttpClientFactory.kt",
+      "size": 6958,
+      "sha256": "a99d94f883c501b2b0942e0bd85ebc8c91a196b982f2b709fe0875a0134677fb"
+    },
+    {
+      "path": "android-reference/core/network/src/main/kotlin/com/photostudio/core/network/OnlineTaskManagerPolicy.kt",
+      "size": 3398,
+      "sha256": "0112eb27972d11a19df8da5155259866927693e1d66b86cbc87525068823198d"
+    },
+    {
+      "path": "android-reference/core/network/src/main/kotlin/com/photostudio/core/network/PinnedOkHttpRegistry.kt",
+      "size": 6460,
+      "sha256": "2812bf6f7de67bd1c8ca6483934a59181df9ba3475696f8af02cc7d657cc5044"
+    },
+    {
+      "path": "android-reference/core/network/src/test/kotlin/com/photostudio/core/network/ContractMockDesktopApiClientTest.kt",
+      "size": 28901,
+      "sha256": "4e7f20917fe448ef11e0067f6a7e225ce36c612503da7854a1a312088ac537f6"
+    },
+    {
+      "path": "android-reference/core/network/src/test/kotlin/com/photostudio/core/network/OnlineTaskManagerPolicyTest.kt",
+      "size": 2802,
+      "sha256": "6967766f42a76cf90ac0d28e106b3717611644123e3b7f619d43798782eb61d7"
+    },
+    {
+      "path": "android-reference/core/security/build.gradle.kts",
+      "size": 1120,
+      "sha256": "162151f316ea71157a44644a7de85ed02c67366be3110dd9793631337a678142"
+    },
+    {
+      "path": "android-reference/core/security/src/main/kotlin/com/photostudio/core/security/AppPreferencesRepository.kt",
+      "size": 18164,
+      "sha256": "a1a51b38b72ad1564043f7ef17c710fe5aeabd68486b8f83e156d0c548210e30"
+    },
+    {
+      "path": "android-reference/core/security/src/main/kotlin/com/photostudio/core/security/KeystoreCryptoManager.kt",
+      "size": 3001,
+      "sha256": "4d170198d38965c5c9e89c9d798b7d36cd15e787bd3237e59fb15e499a2eb86b"
+    },
+    {
+      "path": "android-reference/core/security/src/main/kotlin/com/photostudio/core/security/PairedSessionStore.kt",
+      "size": 13771,
+      "sha256": "2c8610eb8566cec68ebef06aa7dda11d69003885b3a9079cd681ef0f13ccecf0"
+    },
+    {
+      "path": "android-reference/core/security/src/main/kotlin/com/photostudio/core/security/PrivateVaultManager.kt",
+      "size": 13696,
+      "sha256": "a476840c4b61c2fa738847276b73ba458c9465fec249c32f7033380cca86f276"
+    },
+    {
+      "path": "android-reference/core/security/src/main/kotlin/com/photostudio/core/security/ProfileEnvironmentDetector.kt",
+      "size": 2279,
+      "sha256": "a4668a7505c67a2c669ab8580b62b7cf24d1324888044f716a0f264767ec74ab"
+    },
+    {
+      "path": "android-reference/core/security/src/main/kotlin/com/photostudio/core/security/SecurityModule.kt",
+      "size": 949,
+      "sha256": "cb3f7dd572efecb3bf3c44a6d7298c2c8522f00cf244ac43f547b033db601092"
+    },
+    {
+      "path": "android-reference/core/security/src/test/kotlin/com/photostudio/core/security/AppPreferencesDefaultsTest.kt",
+      "size": 3920,
+      "sha256": "6d2d771f797d97e162d16ab0c70b1a6a11634f5ee46e8bf60a1567d39dfe8457"
+    },
+    {
+      "path": "android-reference/docs/architecture.md",
+      "size": 3818,
+      "sha256": "d34a95b41b831f3f59e327cbde1aee40eb14b2da884daaf23b8079a58532e6c8"
+    },
+    {
+      "path": "android-reference/docs/backup-and-signing.md",
+      "size": 1512,
+      "sha256": "0e1a9879698f4c7a1178389003532cdfac708b4a102247af1bf1dc099de677fb"
+    },
+    {
+      "path": "android-reference/docs/dependency-license-register.md",
+      "size": 2991,
+      "sha256": "690299e614473c366c537f8e0c8ee0568294ca8a0ca68764022874e7c9a131c6"
+    },
+    {
+      "path": "android-reference/docs/design/DESIGN_SYSTEM.md",
+      "size": 6773,
+      "sha256": "423a64a113837049ccabea236b1661274e321d916f6a8f421451a08cb4f8abc7"
+    },
+    {
+      "path": "android-reference/docs/design/DESKTOP_UI_AGENT_PROMPT.md",
+      "size": 2524,
+      "sha256": "f0078bbb1ada98a4c25fb4ecf7a1781d0e6a243c0e03ebda06472b9b9adee52c"
+    },
+    {
+      "path": "android-reference/docs/design/DESKTOP_UI_SPECIFICATION.md",
+      "size": 4551,
+      "sha256": "87b9e531a9d0e5996fc3d8b421aff3d9f2137aa853d29a19dde347e8449ed109"
+    },
+    {
+      "path": "android-reference/docs/design/MODULE_CUSTOMIZATION.md",
+      "size": 3600,
+      "sha256": "f3738192adaeeac9e79b94de93da159ed13be1920bc8ef0d6086b0be054f28f6"
+    },
+    {
+      "path": "android-reference/docs/design/NAVIGATION_ARCHITECTURE.md",
+      "size": 3759,
+      "sha256": "96723ef3ad934932e7e2100cdc6ff255088e9b0e59cc55b118b61ca5c1fc7187"
+    },
+    {
+      "path": "android-reference/docs/design/REFERENCE_ANALYSIS.md",
+      "size": 3039,
+      "sha256": "4c2519e8309246a1dc31b8d375322f4eba414e75ba1eab8ee4629574eda09c50"
+    },
+    {
+      "path": "android-reference/docs/design/SCREEN_INVENTORY.md",
+      "size": 4944,
+      "sha256": "ddfcc47ff18394b66e6dd363d91cd69fb0bb80318100f4846755b05fabf0ed7a"
+    },
+    {
+      "path": "android-reference/docs/design/THEME_SPECIFICATION.md",
+      "size": 4374,
+      "sha256": "238ebdf3baee86a4b2bd5ea41c9f92c33b3ea662cd7e4912918cece905200273"
+    },
+    {
+      "path": "android-reference/docs/design/design-tokens.json",
+      "size": 5606,
+      "sha256": "2dee7956b6851e4ac7bdb9f43db148b4c012acb008830961938fe56d552a81c2"
+    },
+    {
+      "path": "android-reference/docs/design/desktop_ui/glass_widgets.py",
+      "size": 13125,
+      "sha256": "52886b5edb8561ec69ef09a8fe205e180a5d62a5055106107c5da58e40d6e29c"
+    },
+    {
+      "path": "android-reference/docs/design/desktop_ui/photostudio_theme.py",
+      "size": 9977,
+      "sha256": "713fc3cfcb8299057fed451ae71a7a7c3de54a9c4173b682739d7a903c791215"
+    },
+    {
+      "path": "android-reference/docs/feature-matrix.md",
+      "size": 4381,
+      "sha256": "4454d412371d22a117edd8e94f4fe4f0685bb5082a81a2e0282590c834978dc1"
+    },
+    {
+      "path": "android-reference/docs/final-report/ANDROID_STUDIO_HANDOFF.md",
+      "size": 2895,
+      "sha256": "c4a0fc2c8bf39efa9a559ec730a539ff636bd9e72ab9e54efad371d3bb0680ae"
+    },
+    {
+      "path": "android-reference/docs/final-report/API_INTEGRATION_STATUS.md",
+      "size": 1699,
+      "sha256": "87591e6ba4339dde9c70b164d0877d3a31f85158579a4cd0ad702766011188f0"
+    },
+    {
+      "path": "android-reference/docs/final-report/BUILD_TEST_REPORT.md",
+      "size": 4329,
+      "sha256": "e7370d8cc69f96907ab6c4e827c2b8ed6bce17bf039f485b240dadeee4a1b0fb"
+    },
+    {
+      "path": "android-reference/docs/final-report/CHANGELOG.md",
+      "size": 3560,
+      "sha256": "f41bdf19427855f116d9fba52a343b223956d919e2fd27d51bf2e74bb9524159"
+    },
+    {
+      "path": "android-reference/docs/final-report/FEATURE_MATRIX.md",
+      "size": 6884,
+      "sha256": "c1911d44d73a5501128fd24b8bdab30cb4996b2fb265ab25dd17662798de1005"
+    },
+    {
+      "path": "android-reference/docs/final-report/OPEN_SOURCE_LICENSES.md",
+      "size": 2088,
+      "sha256": "cd75725fe9216f28dd7db258eac1dddc9399109c7d6a683a341ff49c9f4aa41f"
+    },
+    {
+      "path": "android-reference/docs/final-report/PERFORMANCE_REPORT.md",
+      "size": 2389,
+      "sha256": "a346a811e1db09f73cceab9819a08642fcffe20d060b06445b3ac6a4857c8c53"
+    },
+    {
+      "path": "android-reference/docs/final-report/PHYSICAL_DEVICE_TEST_REPORT.md",
+      "size": 4006,
+      "sha256": "bb8c736a82a17e543cbfa7b26d0dd5cc51c3c52c0378b5a49d88bb56fb1cf2e8"
+    },
+    {
+      "path": "android-reference/docs/final-report/PROJECT_STATUS.md",
+      "size": 4478,
+      "sha256": "3d849454f7d35a08eccc2461835196c9883cc0a7ecd8f72664189ee66d443001"
+    },
+    {
+      "path": "android-reference/docs/final-report/REMAINING_BUGS.md",
+      "size": 2569,
+      "sha256": "1a0097b552a35d0aaad4e2a2273cd6e297250d6971aff68f7209198335ee3d1b"
+    },
+    {
+      "path": "android-reference/docs/final-report/REMAINING_WORK.md",
+      "size": 2776,
+      "sha256": "d82338859ff9635c3b57501c008f04dfed5a568331278a9fc98591762caf87db"
+    },
+    {
+      "path": "android-reference/docs/final-report/SECURITY_REVIEW.md",
+      "size": 2399,
+      "sha256": "27de8b95f91074e401f961885ba192f1dd86cf5b5077f969527dc954a01853d9"
+    },
+    {
+      "path": "android-reference/docs/final-report/SETTINGS_REORGANIZATION_REPORT.md",
+      "size": 4624,
+      "sha256": "09258dd451d0f0f6a40c65d38d31116e5558c4633b6cf8b469420ed61b1119dd"
+    },
+    {
+      "path": "android-reference/docs/final-report/THEME_CONTRAST_REPORT.md",
+      "size": 4548,
+      "sha256": "0f78c494b0c654c7f4d89fb0f9f63a3cec6318cf4983386d3c1672bf2060810f"
+    },
+    {
+      "path": "android-reference/docs/final-report/UI_VERIFICATION_REPORT.md",
+      "size": 2181,
+      "sha256": "08e968b0829aa8d161174d7bbd774fbcec5c02caa8f0aa34be31531b81c380b9"
+    },
+    {
+      "path": "android-reference/docs/integration/ANDROID_CONNECTION_GUIDE.md",
+      "size": 4750,
+      "sha256": "2d79099de6a620a096588da72203e5b35cab9bd2619385a1c046a09aad93679b"
+    },
+    {
+      "path": "android-reference/docs/integration/API_CONTRACT_MATRIX.md",
+      "size": 14302,
+      "sha256": "2b88b48c422fda6109182aa2a145e7e942d1c8ec3aad1d0733478961b1885e94"
+    },
+    {
+      "path": "android-reference/docs/integration/CONNECTION_SEQUENCE_DIAGRAMS.md",
+      "size": 5810,
+      "sha256": "c51025e9e09aad005aff4e6d08ea09d1c0191f57cd51675d5baeaec42881180a"
+    },
+    {
+      "path": "android-reference/docs/integration/DESKTOP_AGENT_PROMPT.md",
+      "size": 3091,
+      "sha256": "10d8545a557f38442e589adfa046a17a68568a7236ef8adcac565227798f1a8e"
+    },
+    {
+      "path": "android-reference/docs/integration/DESKTOP_INTEGRATION_GUIDE.md",
+      "size": 5035,
+      "sha256": "c3be24fdaf73ace839ca554b0928fb57c6984e2fab32ff068b94245ad613da9d"
+    },
+    {
+      "path": "android-reference/docs/integration/DESKTOP_REQUIRED_CHANGES.md",
+      "size": 4546,
+      "sha256": "e9428140c50dc62053350c628253e49c2d2f72a93f307e24e85d29ecddbc23e1"
+    },
+    {
+      "path": "android-reference/docs/integration/MOCK_SERVER_GUIDE.md",
+      "size": 2118,
+      "sha256": "b900af079f88267d84e824d19076112dc2fc18c0eb96699cb12cbf33da686319"
+    },
+    {
+      "path": "android-reference/docs/integration/NETWORK_TROUBLESHOOTING.md",
+      "size": 3410,
+      "sha256": "6e00acb7bc42ed8251a5fac1331a30c7182005f56321291a2f2518d614728b0e"
+    },
+    {
+      "path": "android-reference/docs/integration/openapi.yaml",
+      "size": 11052,
+      "sha256": "8d9041504f16016e188c9cc7e300ddaaf4596b736d3d971686d4ea1f96703948"
+    },
+    {
+      "path": "android-reference/docs/shared-api-contract.md",
+      "size": 4666,
+      "sha256": "c8b1d4be66da91011057be52d10c582498391a61ef80ee44dd91a551d5732569"
+    },
+    {
+      "path": "android-reference/gradle.properties",
+      "size": 1147,
+      "sha256": "4d2050c32a9d49037df30fda31124017acb508e1d4fb169ac089e4c00d92809b"
+    },
+    {
+      "path": "android-reference/gradle/gradle-daemon-jvm.properties",
+      "size": 57,
+      "sha256": "0c89f60362f336bea12e00c65e07f35cd664b92bb5bc4c872c887e27477d8a53"
+    },
+    {
+      "path": "android-reference/gradle/libs.versions.toml",
+      "size": 7504,
+      "sha256": "aaf01bd9a00be01052d1d9b62747683323c2a76199f3031512d864106318b4d2"
+    },
+    {
+      "path": "android-reference/gradle/wrapper/gradle-wrapper.jar",
+      "size": 45457,
+      "sha256": "76805e32c009c0cf0dd5d206bddc9fb22ea42e84db904b764f3047de095493f3"
+    },
+    {
+      "path": "android-reference/gradle/wrapper/gradle-wrapper.properties",
+      "size": 282,
+      "sha256": "0910d80f4d4369ec7e0110eaa9cb8103e988bb9a46f48a5dca2d46b1e3f5edd5"
+    },
+    {
+      "path": "android-reference/gradlew",
+      "size": 8728,
+      "sha256": "3238afb2aed5cb16eb7d6718077e7138059108f007b54179e9cc157c5a6e0e89"
+    },
+    {
+      "path": "android-reference/gradlew.bat",
+      "size": 2843,
+      "sha256": "94102713eb8fb22d032397924c0f38ab2da783ba60d07054339f1190a0c4e2cd"
+    },
+    {
+      "path": "android-reference/settings.gradle.kts",
+      "size": 719,
+      "sha256": "241199e1bda3599d1c21d4ab54801f0c9d407b225094970c942227161f5f05a9"
+    },
+    {
+      "path": "benchmark-v2p-results.json",
+      "size": 3003,
+      "sha256": "9029c2dabf75e3c9b33c02b996e75e583e6e29ba8318aa783423ea12dd24c246"
+    },
+    {
+      "path": "bun.lock",
+      "size": 43974,
+      "sha256": "a1a85e1ac9a4b595f18176044fbefe5eb965696ec5180c5a42f7dc17cfc2e5ed"
+    },
+    {
+      "path": "desktop-shell/TAURI_EVALUATION.md",
+      "size": 1872,
+      "sha256": "48b29fc096df7cbba9880d625f0114f24aa7bce626ee967ed387be7956a58c51"
+    },
+    {
+      "path": "desktop-shell/src-tauri/Cargo.toml",
+      "size": 578,
+      "sha256": "75686b94e1773634ead555808895b9a316ab157996858ead052f6dc2191f9d81"
+    },
+    {
+      "path": "desktop-shell/src-tauri/build.rs",
+      "size": 39,
+      "sha256": "487059eaf8a947b80f20a9aacac038a5047b2ad69d2401b827376c67d6fe847f"
+    },
+    {
+      "path": "desktop-shell/src-tauri/capabilities/default.json",
+      "size": 370,
+      "sha256": "41bedba74d1078942c30490e1f23d1edcc8f59044d1c9c01f0d0a5c20c748226"
+    },
+    {
+      "path": "desktop-shell/src-tauri/src/lib.rs",
+      "size": 9028,
+      "sha256": "62c5a74878c90552594bdc0ff6f4734c9d6d1d240a3c4e99590c32c735cb9d8c"
+    },
+    {
+      "path": "desktop-shell/src-tauri/src/main.rs",
+      "size": 197,
+      "sha256": "560c5157b032c4e8fa3bb4ae543d8428886fdb8605d72d6fca505b0ecc1c4c41"
+    },
+    {
+      "path": "desktop-shell/src-tauri/tauri.conf.json",
+      "size": 2285,
+      "sha256": "f51345d86db0820a5246c58702350d519093dc12c76240e0a7eaed978da30678"
+    },
+    {
+      "path": "desktop-shell/ubuntu/install-ubuntu.sh",
+      "size": 7824,
+      "sha256": "41c90438f322c0a7596246e8a54ec6b8df634d5890b706b7095a399f601dba76"
+    },
+    {
+      "path": "desktop-shell/ubuntu/launch-ubuntu.sh",
+      "size": 3131,
+      "sha256": "622306f9bd5be1e9dcced9d5419ded932bf58c467a4f8f56ac7fd6ed30458d4b"
+    },
+    {
+      "path": "desktop-shell/ubuntu/photostudio-controller.service",
+      "size": 1139,
+      "sha256": "2739fbd24b8a3cf46ee922fd52552a1384a41a18af537cb481104e87a3493d9d"
+    },
+    {
+      "path": "desktop-shell/ubuntu/photostudio-v9.desktop",
+      "size": 538,
+      "sha256": "60574cf06665edbf573bdfed480ecd99f8f3fbfec964b8e93e615472eb4ed426"
+    },
+    {
+      "path": "desktop-shell/ubuntu/photostudio-v9.svg",
+      "size": 914,
+      "sha256": "a42ee5b59641abc682af3c747a1e0cfdc6a66be78a461a1757620d12067f5279"
+    },
+    {
+      "path": "desktop-shell/ubuntu/photostudio_webkit_shell.py",
+      "size": 9131,
+      "sha256": "c3fe3c44a531f8ddad1303a2a148288e2d54e57479455a455d3e5833e88d1085"
+    },
+    {
+      "path": "desktop-shell/ubuntu/uninstall-ubuntu.sh",
+      "size": 1426,
+      "sha256": "1f7bbb8bf3f367549648a1a09430ff0473ea1d8f28675f512b5edc2f2fc2c8f4"
+    },
+    {
+      "path": "desktop-shell/ubuntu/verify-ubuntu-stack.sh",
+      "size": 4328,
+      "sha256": "5676060201cdbc322e2f69ef74b65273d739c09d68db3a74a82549d2f97adb5b"
+    },
+    {
+      "path": "desktop-shell/windows/install-windows.ps1",
+      "size": 3969,
+      "sha256": "2ae5b7383708620b2a84a6088032729e5b4349e2ef52dc9aae6d5fb554c3dd85"
+    },
+    {
+      "path": "desktop-shell/windows/launch-windows-worker.ps1",
+      "size": 2156,
+      "sha256": "393dab5e6f8fda7c028b41478afdc3a52476fcd10d8b3fab7d0ab04fbde8f947"
+    },
+    {
+      "path": "desktop-shell/windows/uninstall-windows.ps1",
+      "size": 982,
+      "sha256": "c1a488a81c39c294348ae9100f6db5706503b63a9fcd70961b027e377177bc7c"
+    },
+    {
+      "path": "docs/handover/AI_STUDIO_RECOVERY_GUIDE.md",
+      "size": 1283,
+      "sha256": "8528cc15b03a53318a6cb05bc9ad578432b3aaeb22b6c7f169eb889573bbf6b7"
+    },
+    {
+      "path": "docs/handover/DESKTOP_AI_STUDIO_MASTER_HANDOVER.md",
+      "size": 37398,
+      "sha256": "3967e4b6f33a97f2535314da9142a0d694c0fa64c3daaaf78c3426f356dadd05"
+    },
+    {
+      "path": "index.html",
+      "size": 1187,
+      "sha256": "786ffa58c964e2d46f50bdaa02b4a50829c25b491a8437b28a743a8f4d59cca0"
+    },
+    {
+      "path": "install.sh",
+      "size": 2207,
+      "sha256": "5da90f90a42a26e7121d44c8d4099eb8f309170eacdc851016081ec9b8efde93"
+    },
+    {
+      "path": "metadata.json",
+      "size": 206,
+      "sha256": "9ddf5a65f8229bf2ae8726227d891824cc9582ed81781937c827d992cccb24e4"
+    },
+    {
+      "path": "native-hardware-benchmark-results.json",
+      "size": 1269,
+      "sha256": "4f1fcc0ec27a46a805f55c40b58f534ebc0c4cd81563583f206c84b98a2a5638"
+    },
+    {
+      "path": "package.json",
+      "size": 788,
+      "sha256": "2b485ed856efc2dc9d0fcc972213729198622b107f39b86ccf2b1217569d355f"
+    },
+    {
+      "path": "photostudio/__init__.py",
+      "size": 112,
+      "sha256": "42a9612fe76ec83b5133443a44dffc77ad8b4689c77fa95ece3945b012b364c3"
+    },
+    {
+      "path": "photostudio/ai/__init__.py",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "photostudio/ai/face_detection.py",
+      "size": 1032,
+      "sha256": "c1c21aa5b7828d5359e90a547424a7d8abde396dd01a384dacd25f1f75a0dd44"
+    },
+    {
+      "path": "photostudio/ai/face_engine.py",
+      "size": 20714,
+      "sha256": "1c709c54be1d020078b6241a4cbd709f101213681e933f0f9c8fbf274b338c08"
+    },
+    {
+      "path": "photostudio/ai/smart_features.py",
+      "size": 4570,
+      "sha256": "0518bec859585d1113adad2a5fae1df62108260f362fc738feefdff020c1c672"
+    },
+    {
+      "path": "photostudio/core/__init__.py",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "photostudio/core/config.py",
+      "size": 11315,
+      "sha256": "c0a470b9dab415d430c4e9525f35b03144264f98a2edfe12674fc9c77ff3ca5d"
+    },
+    {
+      "path": "photostudio/core/database.py",
+      "size": 40207,
+      "sha256": "12f67643ab7a0b4db19726cb016cc91aa444806857930ebcbd24d9ec2df49f59"
+    },
+    {
+      "path": "photostudio/core/lru_cache.py",
+      "size": 3164,
+      "sha256": "efff4c14b4a3badaa7c97ef42b79e29c5c852b5e1b7f7fdfbbd9062a4b4f37bf"
+    },
+    {
+      "path": "photostudio/core/media.py",
+      "size": 13309,
+      "sha256": "61dcea4bc6387116034959ecf97a53de9019e0da09355dc2e520a6621f14d8d9"
+    },
+    {
+      "path": "photostudio/core/thumbnail_service.py",
+      "size": 5951,
+      "sha256": "88895de9f549c02f099507cf5a971442f429a9c153900de5fa22a30a982e71a3"
+    },
+    {
+      "path": "photostudio/core/workers.py",
+      "size": 6998,
+      "sha256": "2064d1566e7026549de3fe50300badc9d6176394a370919fe11dcde25c6bbedf"
+    },
+    {
+      "path": "photostudio/main.py",
+      "size": 2467,
+      "sha256": "50d69ba7b0ed0d9433b73ef87b79882800da0b6e9e315440d4b8a73d7c19fc63"
+    },
+    {
+      "path": "photostudio/services/__init__.py",
+      "size": 39,
+      "sha256": "9b2ed02f75e310cd3ada43b4772abb6c46b6c86d21b111aa2ef2f0dd05b9c0bc"
+    },
+    {
+      "path": "photostudio/services/ai_face_service.py",
+      "size": 9859,
+      "sha256": "57572f137e1a73f6a67913838ee64591ef872e99b3f169b9ff9efb8f742bdf7c"
+    },
+    {
+      "path": "photostudio/services/bulk_operation_service.py",
+      "size": 19437,
+      "sha256": "87ba305fea5e09c6df72a0d539bb499e9fb4367785dde9266edd522c939e044b"
+    },
+    {
+      "path": "photostudio/services/controller_server.py",
+      "size": 140297,
+      "sha256": "a34ca9595ae99687c9655bfdb2cba962e926c516a20be77fae0ceaa6de8022bf"
+    },
+    {
+      "path": "photostudio/services/desktop_bridge.py",
+      "size": 113648,
+      "sha256": "c8a6892b50514a7ceffdc84bbe6a86165c733f5a605241a6cd34ba72d3cda8c7"
+    },
+    {
+      "path": "photostudio/services/device_manager_service.py",
+      "size": 39562,
+      "sha256": "3c41f5040eb98d115fdb00e7008502032d5db8604cac62925fb37b9715eabbea"
+    },
+    {
+      "path": "photostudio/services/diagnostics_service.py",
+      "size": 5962,
+      "sha256": "5533f816fd6a18ef16cab57998833ecf477af72193822226d32c4b42153e9777"
+    },
+    {
+      "path": "photostudio/services/distributed_scheduler_service.py",
+      "size": 28310,
+      "sha256": "6a7080e8bf700e2ad99ccbf692cb778410e5c71001c07289cc53edbaccb61bd7"
+    },
+    {
+      "path": "photostudio/services/hardware_service.py",
+      "size": 7854,
+      "sha256": "50bd2bd2cce7cabe131f756e319ce515b28339ab7d46f61c945e5484ca58eae0"
+    },
+    {
+      "path": "photostudio/services/media_health_service.py",
+      "size": 26633,
+      "sha256": "4c53a0493c4bae3283a8d110323bf99b342d1787f3749f0c3ee2f841133c7968"
+    },
+    {
+      "path": "photostudio/services/mobile_extended_service.py",
+      "size": 44448,
+      "sha256": "21f084f3bdae20bf40c36d6bfc7afe06cea0a4ce79d4077d134be72fd3b6593f"
+    },
+    {
+      "path": "photostudio/services/mobile_sync_service.py",
+      "size": 56312,
+      "sha256": "f9bcfb7c1526cba37709855096c748e2e4da8b912b3ef1973925782f15fa9f1c"
+    },
+    {
+      "path": "photostudio/services/online_task_server.py",
+      "size": 35278,
+      "sha256": "b817121bd3226892f66ebba719479d38b620c08e77c52f031f92cfcd8f37bf2a"
+    },
+    {
+      "path": "photostudio/services/person_ai_service.py",
+      "size": 121054,
+      "sha256": "b006664f24b1ecbe17b8b635a2d062d5dac92107c82de96b4b4da96983c89108"
+    },
+    {
+      "path": "photostudio/services/person_group_service.py",
+      "size": 17502,
+      "sha256": "5f6e52fb01762fcbfda4308c75f055fb843f82de9c3005fb2feaded4a6d52ec2"
+    },
+    {
+      "path": "photostudio/services/profile_repair_service.py",
+      "size": 39149,
+      "sha256": "ff42eeec573f60945a216306d61e9332f1e3d23cd6cc1d2ec804ffba64275922"
+    },
+    {
+      "path": "photostudio/services/qr_svg.py",
+      "size": 11158,
+      "sha256": "5e0160bea59958e1b4d566e715e1c2cff17d59812105d6a24c7da7027758b836"
+    },
+    {
+      "path": "photostudio/services/resource_manager_service.py",
+      "size": 2193,
+      "sha256": "2c5d5e8e7bafee7867f5c96aec2985f8c4e8107ff10aad81a176969fe7385d5f"
+    },
+    {
+      "path": "photostudio/services/review_and_scope_service.py",
+      "size": 14773,
+      "sha256": "db9a7bade6147cd9400b270ecfaf973c8ae5829b0b25958ea04de425355aa522"
+    },
+    {
+      "path": "photostudio/services/task_scheduler_service.py",
+      "size": 48421,
+      "sha256": "638266c721063e93c7952094e11fa8763fe0b1ef27f2488ce2f57ca4d0012367"
+    },
+    {
+      "path": "photostudio/services/v2p_http_server.py",
+      "size": 9591,
+      "sha256": "c899acd3e71814d120e24cf678c7e02d4de0c06442379f76d6c1d47886a6031e"
+    },
+    {
+      "path": "photostudio/services/vault.py",
+      "size": 12200,
+      "sha256": "40def3c751082fe818f093e26b8fea7d016c47101176a2c14156122c5e2b885e"
+    },
+    {
+      "path": "photostudio/services/video_to_picture_service.py",
+      "size": 44526,
+      "sha256": "8990d3f8b2f0c653f92c17a422c5a453734daae9fc3b6b9ff6231a90b2e302e1"
+    },
+    {
+      "path": "photostudio/services/worker_package_service.py",
+      "size": 19104,
+      "sha256": "7a6af0272b367235ce4f890c485726966283c3b7aa95a2e42dbac19329a31be2"
+    },
+    {
+      "path": "photostudio/tests/__init__.py",
+      "size": 36,
+      "sha256": "4d50d3115ff5d17341a2db2bef2ef8ca37925bd999f0c0bf98c96572c4ca30af"
+    },
+    {
+      "path": "photostudio/tests/conftest.py",
+      "size": 708,
+      "sha256": "45ae612717126daeb052f4d806845a693252abec3d8c1f229d3285ae5c63c4ed"
+    },
+    {
+      "path": "photostudio/tests/test_agent1_regressions.py",
+      "size": 3775,
+      "sha256": "5c02321f862550fd574d03dc1382f5786925af8764e2730298f5a8d82ee011f6"
+    },
+    {
+      "path": "photostudio/tests/test_agent2_coderabbit_fixes.py",
+      "size": 4882,
+      "sha256": "13e325a7a514e62c85b7e1dcac3e0caa00b1646f2615ece9062c9f5965c2f37d"
+    },
+    {
+      "path": "photostudio/tests/test_ai_review_stress.py",
+      "size": 11778,
+      "sha256": "38d465aab32dd908781f87167bf7a8f38aab7bbce1ee54920387766f41311ce0"
+    },
+    {
+      "path": "photostudio/tests/test_android_migration_utility.py",
+      "size": 4331,
+      "sha256": "077932ff806ac268fd9d176174628fa04992e3ce2e56829cf90882c98b2b2b3b"
+    },
+    {
+      "path": "photostudio/tests/test_android_sync_contract.py",
+      "size": 2674,
+      "sha256": "201e97c137da7b40484aeead8ec4c926653daf4e97cc7debd0bf0408e4eb3b98"
+    },
+    {
+      "path": "photostudio/tests/test_audit_fixes.py",
+      "size": 9721,
+      "sha256": "d15953f87ddaeb7417518d59e986afe2090461388ceb2b4cf373a094ed42b34f"
+    },
+    {
+      "path": "photostudio/tests/test_completion_suite.py",
+      "size": 22639,
+      "sha256": "dd6412a9c018c96bb6cdab81f04d0a1c214df2d98340571b453254d913199ea8"
+    },
+    {
+      "path": "photostudio/tests/test_core.py",
+      "size": 3247,
+      "sha256": "bb2011e67a7fb4ce201552a675ea275e427b2d821f49fc830579238fb0fd23b2"
+    },
+    {
+      "path": "photostudio/tests/test_media_health_active_summary.py",
+      "size": 3434,
+      "sha256": "2eb580cc367c360d5b04d5052db1c93d8ef6730d9c51bc368f5a304abdc14c00"
+    },
+    {
+      "path": "photostudio/tests/test_phase1_remediation.py",
+      "size": 10509,
+      "sha256": "853090efa9786c334a490a67f6d57060602fca98cb7ae76d567293b09539b91b"
+    },
+    {
+      "path": "photostudio/tests/test_phase2_remediation.py",
+      "size": 4279,
+      "sha256": "b646dc06a33b8ce79fbd44e30cf031a8590daf6719e44e29e0ee9f7d282caab9"
+    },
+    {
+      "path": "photostudio/tests/test_phase3_desktop_remediation.py",
+      "size": 3323,
+      "sha256": "b9c56715205293cc389ff7811de5f114ca0d81422de2bae07933d434b430f6e8"
+    },
+    {
+      "path": "photostudio/tests/test_priority2_verification.py",
+      "size": 7592,
+      "sha256": "ff87ff32fc3605c4a48eb3f62beca50f33a288ee4134b8b9cebb9578738406e4"
+    },
+    {
+      "path": "photostudio/tests/test_r2_worker_security.py",
+      "size": 7671,
+      "sha256": "d2ac6dc2fde864a031de8bf9abc5980657ba077d82dcbee12108a49e34d35a1a"
+    },
+    {
+      "path": "photostudio/tests/test_reference_prepare.py",
+      "size": 2023,
+      "sha256": "395e2173ddc515410db5b0155d04b762a1c3a85bd8aace30ed18720a90fe04b8"
+    },
+    {
+      "path": "photostudio/tests/test_remove_from_person.py",
+      "size": 9196,
+      "sha256": "3362d6db2be5ce21c33ad16e1f83bb8b1dc92380b252d149bd9b6347cb779570"
+    },
+    {
+      "path": "photostudio/tests/test_v3_1_acceptance.py",
+      "size": 15877,
+      "sha256": "7774e21e6e9996ea12e4666a0663b0731436c1fb7b4d8797d3809bed6b17db8d"
+    },
+    {
+      "path": "photostudio/tests/test_v3_2_incremental_ai.py",
+      "size": 9811,
+      "sha256": "68ff43f2bd83312eb5944269c2f0364adb0757226cab0ef690b98ba4585e96e6"
+    },
+    {
+      "path": "photostudio/tests/test_v3_3_profile_perf.py",
+      "size": 9006,
+      "sha256": "71efc8da86581c2ffc3a32464d49395ad20fb0b28c5a6f60fc72eb835366ca0b"
+    },
+    {
+      "path": "photostudio/tests/test_v3_3_scheduler_nav.py",
+      "size": 9953,
+      "sha256": "5b783f1fcb92f8635537ea2baa12011ecdf86cac02fbdec176f59adb079afbed"
+    },
+    {
+      "path": "photostudio/tests/test_v3_4_unified_integration.py",
+      "size": 9255,
+      "sha256": "6a09770e2e15261c0eb2225ddb3eb3bdf1e9251113c493f51349f63ba7d4e8c7"
+    },
+    {
+      "path": "photostudio/tests/test_v3_rewrite.py",
+      "size": 10478,
+      "sha256": "e5a6d6443e964b4c1e9b197dbff24dff7f6bb8af6cf734e8b9f6fd758f074cc7"
+    },
+    {
+      "path": "photostudio/tests/test_v4_1_full_audit.py",
+      "size": 6613,
+      "sha256": "c66b88eeea13e8fa4c95e0e620d78cc9253741c5431af894efce4795f6426e9d"
+    },
+    {
+      "path": "photostudio/tests/test_v4_2_1_complete.py",
+      "size": 4602,
+      "sha256": "6d7511b58f43eea2444dcc4e3542fa9c13ab5572730f9692be6639755c5c6976"
+    },
+    {
+      "path": "photostudio/tests/test_v4_2_media_and_worker.py",
+      "size": 7116,
+      "sha256": "d481e9edbb240cc64483b8d6fb6bac326fe8120e086a84c8c29e5d931284a637"
+    },
+    {
+      "path": "photostudio/tests/test_v4_distributed.py",
+      "size": 8266,
+      "sha256": "db670269e1a1794b192bdebacfd7f314fabe79d44a9aa296e06a9f723fa89a35"
+    },
+    {
+      "path": "photostudio/tests/test_v5_0_complete.py",
+      "size": 8190,
+      "sha256": "27e7060ed2ecab50c624cd47bc69508b7cbf57b4ca86f9bedd9a791133622081"
+    },
+    {
+      "path": "photostudio/tests/test_v5_1_complete.py",
+      "size": 10919,
+      "sha256": "773a71885f1398c0a4717cfb624319d49fb2308238a03781103d27639cb1f4fe"
+    },
+    {
+      "path": "photostudio/tests/test_v5_2_complete.py",
+      "size": 9883,
+      "sha256": "c913e4ad2bbac9d306c526ba476ea72f40a2e5037bc80f16575b66d9c888ceb0"
+    },
+    {
+      "path": "photostudio/tests/test_v5_3_complete.py",
+      "size": 6686,
+      "sha256": "74268695c1e2bc686b448e4bac4b3d6976571ae5822bfbfb247d0a3c20639e78"
+    },
+    {
+      "path": "photostudio/tests/test_v5_4_complete.py",
+      "size": 7852,
+      "sha256": "07c8dec03b9c5a3f124884cffbe5e813b255eecf92d47a26491cb8f39420bc78"
+    },
+    {
+      "path": "photostudio/tests/test_v6_0_complete.py",
+      "size": 10491,
+      "sha256": "1db0e5596f18d57d49fee8d6cfedb4a53eecef4b8d4052ac58a43f5a5f56b6ed"
+    },
+    {
+      "path": "photostudio/tests/test_v9_cross_device_integration.py",
+      "size": 25895,
+      "sha256": "7df3bed75a32c9d1a54cd6f07185d7477045f461eede43a59bbdbe0a4c5dc2cc"
+    },
+    {
+      "path": "photostudio/tests/test_v9_editors_and_ecosystem.py",
+      "size": 14479,
+      "sha256": "a76aad55aa3d11c6387738e0a0eeee8022ac3445c5e4285f011dd04c6154ae7b"
+    },
+    {
+      "path": "photostudio/tests/test_v9_functional_mode_and_reviews.py",
+      "size": 17790,
+      "sha256": "da0e884d93ab95338da7dfcf2f109dd85f4999456783ae8e926fda45a500aac4"
+    },
+    {
+      "path": "photostudio/tests/test_v9_native_integration.py",
+      "size": 16582,
+      "sha256": "2ea0154b8e740d1f84750505567cf4cf8e24eb592450045f422f572584d77f50"
+    },
+    {
+      "path": "photostudio/tests/test_v9_optimization_and_scale.py",
+      "size": 13871,
+      "sha256": "eceba784145b57db21fbe54b82683fd6f823f295919eacbb864bf051756c1b2a"
+    },
+    {
+      "path": "photostudio/tests/test_video_to_picture.py",
+      "size": 10286,
+      "sha256": "91ec194145e76dd82239b304b8f1bcb68ca5c538c554e1947fc1da8283a333d0"
+    },
+    {
+      "path": "photostudio/ui/__init__.py",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "photostudio/ui/design_system.py",
+      "size": 3288,
+      "sha256": "26302392b9fc7432a2297d41821f4ed50d8e8a1c9916b5093b961adf0de269c5"
+    },
+    {
+      "path": "photostudio/ui/dialogs/__init__.py",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "photostudio/ui/dialogs/editor.py",
+      "size": 14270,
+      "sha256": "c7b252d97873015a509fe8f14271e81b43a96eb8549f70edfb9ed42357ae62b5"
+    },
+    {
+      "path": "photostudio/ui/dialogs/operations_center_dialog.py",
+      "size": 6101,
+      "sha256": "6c54309a2d4243a54c80785e68da32f983d5458ebb8713e5d0d260f705c786b4"
+    },
+    {
+      "path": "photostudio/ui/dialogs/pending_review_manager_dialog.py",
+      "size": 8173,
+      "sha256": "8a3062550c0dfee587c800a00192360d08f1cfd3a5c414357a4e796239d0884f"
+    },
+    {
+      "path": "photostudio/ui/dialogs/person_groups_dialog.py",
+      "size": 15476,
+      "sha256": "6d401a7d08b1fc15c08a5f00af9c74787da92da4d0fe4b6d11cd2897ad742a22"
+    },
+    {
+      "path": "photostudio/ui/dialogs/person_scan_dialog.py",
+      "size": 53443,
+      "sha256": "7be051a99068a8953304d065110908ef9ce11333b69489610d57a4ed3b3211b5"
+    },
+    {
+      "path": "photostudio/ui/dialogs/profile_health_dialog.py",
+      "size": 9040,
+      "sha256": "4b88b352a7ce3a961f02b663a1dd04fc9a98c0ca87c47b942f846d9459455fa3"
+    },
+    {
+      "path": "photostudio/ui/dialogs/reference_face_picker.py",
+      "size": 16256,
+      "sha256": "80b20a192beca8d84ce5efe12db9a4e9c5ee8b306096de51fb705e64f7676e77"
+    },
+    {
+      "path": "photostudio/ui/dialogs/scan_config_dialog.py",
+      "size": 6708,
+      "sha256": "67d3495b577b3db6a68e84332b1cc110d5bab88743952636f8959ef91566b986"
+    },
+    {
+      "path": "photostudio/ui/dialogs/viewer.py",
+      "size": 20822,
+      "sha256": "24eb63a7a83fa3574c8338352c93ad35939460d1a785118f3f8335b6cb88c4a4"
+    },
+    {
+      "path": "photostudio/ui/main_window.py",
+      "size": 88165,
+      "sha256": "b103d3e2b8036e206c061f9d24f9a22da43169612b2e8d4e1fd55d3a8c0a04e3"
+    },
+    {
+      "path": "photostudio/ui/theme.py",
+      "size": 6299,
+      "sha256": "84320a71c12a390e50ec80ad078e7264fd5d6ab919b4c37198f83fa96f5c4368"
+    },
+    {
+      "path": "photostudio/ui/views/__init__.py",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "photostudio/ui/views/ai_face_view.py",
+      "size": 21978,
+      "sha256": "3bcd35c01c7a10a868ddf9cb8e931fa649b8878dd711df50dd6a812034bfdbbc"
+    },
+    {
+      "path": "photostudio/ui/views/ai_profile_manager_view.py",
+      "size": 21076,
+      "sha256": "6a3e7af830722e8bc43e010f93fe8abff8d5ec8f11336e84999452d83f97c99f"
+    },
+    {
+      "path": "photostudio/ui/views/connected_devices_view.py",
+      "size": 24674,
+      "sha256": "04930aafa89009ef75586ad8e2ea6d9dd2da5f8322b335adb5d770bf973fdf61"
+    },
+    {
+      "path": "photostudio/ui/views/media_health_view.py",
+      "size": 9647,
+      "sha256": "cce1a539aca6d042da236e8396d41cea2aa1b4bf8a442d2a0fae68ecce359313"
+    },
+    {
+      "path": "photostudio/ui/views/mobile_devices_view.py",
+      "size": 12504,
+      "sha256": "eaa80a66617565dbfe7a63a8880add9b46f7e3b16afdcf0729d6e8ebbceeefd6"
+    },
+    {
+      "path": "photostudio/ui/views/online_task_manager_view.py",
+      "size": 23807,
+      "sha256": "c621537d1ff0d7b34fc8f63203861cc19102538e6adf34585361829f391c851a"
+    },
+    {
+      "path": "photostudio/ui/views/people_workspace_view.py",
+      "size": 25236,
+      "sha256": "f951fed69ab6a4a1f07c7b91fc0e138545edef20a76e4191fc618e178d2115c3"
+    },
+    {
+      "path": "photostudio/ui/views/private_album_view.py",
+      "size": 9626,
+      "sha256": "7be56e5af9cc95adc270781f2ef4f75378f46ddc2c5b926d4e6a5285937a2e6b"
+    },
+    {
+      "path": "photostudio/ui/views/sorting_view.py",
+      "size": 39712,
+      "sha256": "8c1e80c5432a64636564720aaef6af648e4b57ffa22c4b5df717ae7acb4099f6"
+    },
+    {
+      "path": "photostudio/ui/views/storage_view.py",
+      "size": 6971,
+      "sha256": "9f7636a40d37f513f3855e7e6470d1768b1befc1a89b91c0985248069ca0ec43"
+    },
+    {
+      "path": "photostudio/ui/views/task_manager_view.py",
+      "size": 68548,
+      "sha256": "dbab4fb62ef7f8e623589f44898c94fd37cbbbc6171a47d7bee2ac7149003323"
+    },
+    {
+      "path": "photostudio/ui/widgets/__init__.py",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "photostudio/ui/widgets/gallery_delegate.py",
+      "size": 6993,
+      "sha256": "98644f9d139047ae393bfe2e068ecc962be7320bf2e9fc75f4860f8447cbf6ed"
+    },
+    {
+      "path": "photostudio/ui/widgets/gallery_model.py",
+      "size": 9285,
+      "sha256": "5dce5d155e1aecaf151003ab3b03ce506359856313db4e0936975bee3aaef21c"
+    },
+    {
+      "path": "photostudio/ui/widgets/sidebar.py",
+      "size": 5796,
+      "sha256": "96b6c8ac4534afd32eee68e2d35c1fde4dc67aa195ca83f22fb427baba38cfff"
+    },
+    {
+      "path": "photostudio/ui/widgets/svg_icons.py",
+      "size": 8338,
+      "sha256": "d44f2eb09bcaa31b9a068ecc169f31c9d06d2fd169bb72bb0a5ae6dd32513373"
+    },
+    {
+      "path": "photostudio_worker/diagnostic.py",
+      "size": 6582,
+      "sha256": "2d8a8e6a7384395bfdeef22b13efb77a3682a8f14aa669fffbbb716f58794a0c"
+    },
+    {
+      "path": "photostudio_worker/worker.py",
+      "size": 77074,
+      "sha256": "b18de5eb21587325131c7b7e8fd5aac7b412e37105701b317280876546884d95"
+    },
+    {
+      "path": "pyproject.toml",
+      "size": 805,
+      "sha256": "548ec17d54f75b9a86599b32e7673e3e8e39e43b2966f31107813bbd3d4aafd7"
+    },
+    {
+      "path": "requirements.txt",
+      "size": 679,
+      "sha256": "af63b11a330b4d463eff09738bb542d947fb55ee67f261370b4b0ef0458019f3"
+    },
+    {
+      "path": "run.sh",
+      "size": 177,
+      "sha256": "c8f2e2a7f25934b4c426908d8535a815b7c361c7637ec070282bf46503e8cf48"
+    },
+    {
+      "path": "scripts/android_rc2_to_rc3_migration.py",
+      "size": 18836,
+      "sha256": "d283aec2e096f3cdbd353686be9b961d73fea15e41c865af861d5692f42de0db"
+    },
+    {
+      "path": "scripts/antigravity-native-verify.sh",
+      "size": 3489,
+      "sha256": "c670696fd2557f3bdcca51686269a904cffa04324cdb6e9a985ce0d725881cc3"
+    },
+    {
+      "path": "scripts/benchmark-frontend.mjs",
+      "size": 8562,
+      "sha256": "ea31f5ea525b8db0ff1354a80b9e651a63229791aff2d42b8c87547e4a1653ec"
+    },
+    {
+      "path": "scripts/benchmark-native-hardware.py",
+      "size": 8092,
+      "sha256": "0e556caa04f92dab9ac722f24dd99f9558f6261d76764adb3203b5dcdbbac5e0"
+    },
+    {
+      "path": "scripts/benchmark-video-to-picture.py",
+      "size": 7866,
+      "sha256": "e141a448ba64ac8fb9ca54a53ac778a1929ae5ef84f0aff95057af2730527a5f"
+    },
+    {
+      "path": "shared-design-tokens.json",
+      "size": 13416,
+      "sha256": "b67814304177bff81839f3b6aa392fe62648ff859f7422bfd18794c2e28226bf"
+    },
+    {
+      "path": "src/App.tsx",
+      "size": 31487,
+      "sha256": "4e9e2bcda52d334a2f31278d98243bb19919f227a9142eb3a8361d471486bf3b"
+    },
+    {
+      "path": "src/api/photostudioClient.ts",
+      "size": 31259,
+      "sha256": "158d5b7113a8946886c73a2b600f6266b28b5ae6aaf3928f67ea282c21a49a4c"
+    },
+    {
+      "path": "src/components/AIAndTasksViews.tsx",
+      "size": 75324,
+      "sha256": "93ee822987168e415b127dd97af9264ad614ed4233cbcd8fb331bc681c87c334"
+    },
+    {
+      "path": "src/components/GalleryGrid.tsx",
+      "size": 27887,
+      "sha256": "581636688cf36064dada17a38a1303525eb942c682c356889d7956dea4110fee"
+    },
+    {
+      "path": "src/components/HomeDashboard.tsx",
+      "size": 18400,
+      "sha256": "b0806ca2e63e4ddec405e3130186fbb18f08e7d989fbd231b1185327291b0922"
+    },
+    {
+      "path": "src/components/LibraryViews.tsx",
+      "size": 68686,
+      "sha256": "6591d1025970df7c6c3cf107c850ffb01e95c7f72eaf8f6a7ea09bedf02bc8f7"
+    },
+    {
+      "path": "src/components/MediaViewerModal.tsx",
+      "size": 22316,
+      "sha256": "26438bc5c3ca8fdbf732cd0198ec0e264157d26b0eb73f7c78f8c25ae95fcd93"
+    },
+    {
+      "path": "src/components/NativeDisconnectedView.tsx",
+      "size": 3876,
+      "sha256": "e3e75c43b87f2a8831d42600917a7586a4e43757bebf105a12c64dbfcd2c5122"
+    },
+    {
+      "path": "src/components/OperationsCenterView.tsx",
+      "size": 10925,
+      "sha256": "e60d2d1e36b33bf50aef77d73994c0879014e9baabe04a1018ffacd8f0395284"
+    },
+    {
+      "path": "src/components/PrivateVaultView.tsx",
+      "size": 12325,
+      "sha256": "1a8cf0f2ae874c4aae17d9a8833205b480befffd229f90966ae6f04457f4e618"
+    },
+    {
+      "path": "src/components/QuickEditorView.tsx",
+      "size": 32807,
+      "sha256": "3d38e3de8f3b3f242c5aab2c55de084b81025f9ecd6178c17a78189ec7cbbecd"
+    },
+    {
+      "path": "src/components/ScanConfigModal.tsx",
+      "size": 16939,
+      "sha256": "2cc4720986a52bbbf94baa2afc283f276b17f356bf6bcabdd26e684850dc2f18"
+    },
+    {
+      "path": "src/components/SettingsWorkspace.tsx",
+      "size": 70384,
+      "sha256": "334ed402c3f04bfa7925d2a10dc6b27f15a469dd4af627d1e93172d98ebf0aa3"
+    },
+    {
+      "path": "src/components/Sidebar.tsx",
+      "size": 6688,
+      "sha256": "171850a72ca94c12057ff7797e8d464b435f9ab4321ee06ccff658d0df433a3a"
+    },
+    {
+      "path": "src/components/ThemedSelect.tsx",
+      "size": 6833,
+      "sha256": "7544a3b03c527cd0e92ad0558578f29115765edcbab9eb48e34115584e679c72"
+    },
+    {
+      "path": "src/components/ToolsAndManagementViews.tsx",
+      "size": 34987,
+      "sha256": "623bb6a0ae29930982736ff5de1161220fcb3fe62fe37642851f0cef84782a37"
+    },
+    {
+      "path": "src/components/TopBar.tsx",
+      "size": 9721,
+      "sha256": "b9a036dd8530b0fa157fd8629e5ff8b6c83399fe8b238dacb9cc3d98f3026596"
+    },
+    {
+      "path": "src/components/VideoToPictureView.tsx",
+      "size": 111890,
+      "sha256": "621384a5a551242388910af198b6e49add02ef06932cc33ca8d29630dfc837fd"
+    },
+    {
+      "path": "src/design/tokens.ts",
+      "size": 6813,
+      "sha256": "f0eace967da7daa84d526497359a9ed4ea96e856a6e65ec028e79182f1623f79"
+    },
+    {
+      "path": "src/index.css",
+      "size": 7642,
+      "sha256": "54fb30c5c205c563049846d2e9d9c55cee1816e02b47e4c7f71dc07327fa8f73"
+    },
+    {
+      "path": "src/main.tsx",
+      "size": 236,
+      "sha256": "14a10dee4aaa2130d9f57c136db7f16f95f524d60d77146b17776e91c2ab626c"
+    },
+    {
+      "path": "src/store/usePhotoStudioStore.ts",
+      "size": 107151,
+      "sha256": "95a67a6206cfe8dc364235417e06769a5d3f805cc2b1358f4e1dfdc47da2559d"
+    },
+    {
+      "path": "src/tests/parity.test.ts",
+      "size": 19379,
+      "sha256": "8ec0f19465f19f7edd636aff77973eb202f5517694c9dba521dff727086e4b2d"
+    },
+    {
+      "path": "src/tests/themeContrastAndControls.test.ts",
+      "size": 3292,
+      "sha256": "23442055f8e0aa21ad638785f176cb37c44d7ab870ab7684139f885ab213ff3b"
+    },
+    {
+      "path": "src/types.ts",
+      "size": 14553,
+      "sha256": "775f3fa961bcae8daade7b706fc68c766dc2c6660178a74341af2c893138fffb"
+    },
+    {
+      "path": "src/utils/sampleMedia.ts",
+      "size": 4418,
+      "sha256": "c044a6daa6bb9c5a96fd35425bd7be2c90fccfeace555e314018e48f75b9897b"
+    },
+    {
+      "path": "src/utils/vaultCrypto.ts",
+      "size": 2841,
+      "sha256": "832401c1ab46501a9b97bd7cfa6243e4351e74959737d74ef941a2f545b6e406"
+    },
+    {
+      "path": "src/vite-env.d.ts",
+      "size": 38,
+      "sha256": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5"
+    },
+    {
+      "path": "tsconfig.json",
+      "size": 511,
+      "sha256": "17a749e90007ce1b12b2eccb9b4bdc203a8c30eebac0bc27eb981526947ed5dd"
+    },
+    {
+      "path": "vite.config.ts",
+      "size": 353,
+      "sha256": "3882809583e32a05231748a179d95c78bfa7d28bcbc45c8de6fc5550d618df47"
+    },
+    {
+      "path": "worker_packages/PhotoStudioWorkerSetup.nsi",
+      "size": 1434,
+      "sha256": "e8d8168c982f14b2ebf693c3d5e2d7c48ffd0b8fef41d2ef127a9ca48ed0fd4d"
+    },
+    {
+      "path": "worker_packages/manifest.json",
+      "size": 1054,
+      "sha256": "1b98691572e46ecf5df03458e4a327647575f8faeab15c2d07dc19ce85953df8"
+    }
+  ]
+}

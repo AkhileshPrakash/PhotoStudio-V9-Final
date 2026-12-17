@@ -463,4 +463,14 @@ describe('PhotoStudio V9 Security, Environment Variable & Bug-Fix Regressions', 
       (globalThis as unknown as { localStorage?: unknown }).localStorage = origStorage;
     }
   });
+
+  it('exposes People Groups non-merge state and desktop governance endpoints', () => {
+    const initial = buildInitialState();
+    expect(Array.isArray(initial.peopleGroups)).toBe(true);
+    expect(API_ENDPOINTS.desktopPeopleGroups).toBe('/api/desktop/v1/people/groups');
+    expect(API_ENDPOINTS.desktopMobileSync).toBe('/api/desktop/v1/mobile/sync');
+    expect(API_ENDPOINTS.desktopSystemDiagnostics).toBe('/api/desktop/v1/system/diagnostics');
+    expect(API_ENDPOINTS.desktopMediaHealthRecover).toBe('/api/desktop/v1/media_health/recover');
+  });
 });
+

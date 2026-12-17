@@ -44,6 +44,8 @@ import java.io.FileOutputStream
 import java.io.FilterOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.security.DigestOutputStream
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -190,24 +192,18 @@ class SyncEngine @Inject constructor(
                 syncRuleDao.upsertAll(entities)
             }
 
-            val enabledRules = syncRuleDao.getEnabled()
+            val allRules = syncRuleDao.getAll()
+            val ruleScope = evaluateSyncRuleScope(allRules)
             val allLocal = galleryRepository.getAllActiveSnapshot()
-            val hasUploadRule = enabledRules.isEmpty() || enabledRules.any {
-                it.direction.equals("upload_only", ignoreCase = true) ||
-                    it.direction.equals("two_way", ignoreCase = true)
-            }
-            val hasDownloadRule = enabledRules.any {
-                it.direction.equals("two_way", ignoreCase = true) ||
-                    it.direction.equals("download_only", ignoreCase = true)
-            }
+            val hasUploadRule = ruleScope.allowUpload
+            val hasDownloadRule = ruleScope.allowDownload
 
-            val scopedLocal = if (enabledRules.isEmpty()) {
-                allLocal.filter { (it.relativePath ?: "").contains("Camera", ignoreCase = true) }.take(50)
+            val scopedLocal = if (!hasUploadRule) {
+                emptyList()
             } else {
-                val allowedFolders = enabledRules.map { it.folderPath.trim('/').lowercase() }
                 allLocal.filter { item ->
-                    val rel = (item.relativePath ?: "").trim('/').lowercase()
-                    allowedFolders.any { rule -> rel.startsWith(rule) || rel.contains(rule) }
+                    val rel = item.relativePath?.trimEnd('/')?.let { "$it/${item.displayName}" } ?: item.displayName
+                    isPathAllowedByRules(rel, allRules, direction = SyncDirection.UPLOAD)
                 }.take(100)
             }
 
@@ -264,12 +260,15 @@ class SyncEngine @Inject constructor(
                 }
             }
 
-            // Download remote additions for two_way / download_only rules safely without overwriting originals
+            // Download remote additions only when permitted by active rule scope and non-conflicting
             var downloadedCount = 0
             if (hasDownloadRule && diffResp.toDownload.isNotEmpty()) {
                 val localShas = allLocal.mapNotNull { it.sha256?.lowercase() }.toHashSet()
                 val tombstoneSet = tombstones.toHashSet()
                 for (remote in diffResp.toDownload.take(25)) {
+                    if (!isPathAllowedByRules(remote.path, allRules, direction = SyncDirection.DOWNLOAD)) {
+                        continue
+                    }
                     val remoteSha = remote.sha256?.lowercase()
                     if (remoteSha != null && localShas.contains(remoteSha)) continue
                     // Previously downloaded items may not have a cached catalog hash yet.
@@ -504,7 +503,11 @@ class SyncEngine @Inject constructor(
 
         val startTimeMs = System.currentTimeMillis()
         var copiedBytes = 0L
-        fun progressStream(delegate: OutputStream): OutputStream = object : FilterOutputStream(delegate) {
+        val expectedSha = remote.sha256?.trim()?.lowercase()?.takeIf { it.length == 64 && it.all { ch -> ch in '0'..'9' || ch in 'a'..'f' } }
+        val md = if (expectedSha != null) MessageDigest.getInstance("SHA-256") else null
+        fun progressStream(delegate: OutputStream): OutputStream = object : FilterOutputStream(
+            if (md != null) DigestOutputStream(delegate, md) else delegate
+        ) {
             override fun write(b: ByteArray, off: Int, len: Int) {
                 if (pauseRequests.remove(transferId)) throw TransferPausedException()
                 out.write(b, off, len)
@@ -523,6 +526,15 @@ class SyncEngine @Inject constructor(
                 if (pauseRequests.remove(transferId)) throw TransferPausedException()
                 out.write(b)
                 copiedBytes += 1
+            }
+        }
+
+        fun verifyDownloadedDigestOrThrow() {
+            if (md != null && expectedSha != null) {
+                val actualHex = md.digest().joinToString("") { "%02x".format(it) }
+                if (!actualHex.equals(expectedSha, ignoreCase = true)) {
+                    error("Downloaded SHA-256 mismatch for $displayName (expected ${expectedSha.take(12)}, got ${actualHex.take(12)})")
+                }
             }
         }
 
@@ -546,6 +558,7 @@ class SyncEngine @Inject constructor(
                     copiedBytes = context.contentResolver.openOutputStream(uri)?.use { out ->
                         client.downloadOriginal(session, remote.id, progressStream(out)).getOrThrow()
                     } ?: error("Cannot open MediaStore output stream")
+                    verifyDownloadedDigestOrThrow()
                     val publish = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
                     context.contentResolver.update(uri, publish, null, null)
                 } catch (t: Throwable) {
@@ -560,8 +573,14 @@ class SyncEngine @Inject constructor(
                     "PhotoStudio",
                 ).apply { mkdirs() }
                 val outFile = File(dir, displayName)
-                copiedBytes = FileOutputStream(outFile).use { out ->
-                    client.downloadOriginal(session, remote.id, progressStream(out)).getOrThrow()
+                try {
+                    copiedBytes = FileOutputStream(outFile).use { out ->
+                        client.downloadOriginal(session, remote.id, progressStream(out)).getOrThrow()
+                    }
+                    verifyDownloadedDigestOrThrow()
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
                 }
                 MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), arrayOf(mime), null)
             }
@@ -740,8 +759,61 @@ class SyncEngine @Inject constructor(
         }
     }
 
+    enum class SyncDirection { UPLOAD, DOWNLOAD }
+
+    data class SyncRuleScopeEvaluation(
+        val allowUpload: Boolean,
+        val allowDownload: Boolean,
+        val enabledRuleCount: Int,
+    )
+
     companion object {
         private const val MIN_FREE_HEADROOM_BYTES = 16L * 1024L * 1024L
+        private val UPLOAD_MODES = setOf("upload_only", "phone_to_pc", "two_way", "two_way_additive")
+        private val DOWNLOAD_MODES = setOf("download_only", "pc_to_phone", "two_way", "two_way_additive")
+
+        fun normalizeSyncRelPath(raw: String): String? {
+            val cleaned = raw.trim().replace('\\', '/')
+            if (cleaned.isEmpty() || cleaned.contains('\u0000')) return null
+            if (cleaned.startsWith('/')) return null
+            val parts = cleaned.split('/').filter { it.isNotEmpty() }
+            if (parts.isEmpty()) return null
+            if (':' in parts[0]) return null
+            if (parts.any { it == "." || it == ".." }) return null
+            return parts.joinToString("/")
+        }
+
+        fun evaluateSyncRuleScope(rules: List<SyncRuleEntity>): SyncRuleScopeEvaluation {
+            val enabled = rules.filter { it.enabled }
+            if (enabled.isEmpty()) {
+                // Fail-closed: empty or all-disabled rules never transfer media implicitly.
+                return SyncRuleScopeEvaluation(allowUpload = false, allowDownload = false, enabledRuleCount = 0)
+            }
+            val allowUpload = enabled.any { it.direction.trim().lowercase() in UPLOAD_MODES }
+            val allowDownload = enabled.any { it.direction.trim().lowercase() in DOWNLOAD_MODES }
+            return SyncRuleScopeEvaluation(
+                allowUpload = allowUpload,
+                allowDownload = allowDownload,
+                enabledRuleCount = enabled.size,
+            )
+        }
+
+        fun isPathAllowedByRules(
+            rawPath: String,
+            rules: List<SyncRuleEntity>,
+            direction: SyncDirection,
+        ): Boolean {
+            val normPath = normalizeSyncRelPath(rawPath)?.lowercase() ?: return false
+            val enabled = rules.filter { it.enabled }
+            if (enabled.isEmpty()) return false
+            val allowedDirs = if (direction == SyncDirection.UPLOAD) UPLOAD_MODES else DOWNLOAD_MODES
+            return enabled.any { rule ->
+                val mode = rule.direction.trim().lowercase()
+                if (mode !in allowedDirs) return@any false
+                val folder = normalizeSyncRelPath(rule.folderPath)?.lowercase() ?: return@any false
+                normPath == folder || normPath.startsWith("$folder/")
+            }
+        }
 
         fun hasEnoughStorageBytes(availableBytes: Long, requiredBytes: Long): Boolean {
             return availableBytes >= requiredBytes.coerceAtLeast(0L) + MIN_FREE_HEADROOM_BYTES

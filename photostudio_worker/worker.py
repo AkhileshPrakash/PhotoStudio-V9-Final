@@ -291,6 +291,8 @@ class WorkerClient:
         self.cfg_path = self.config_dir / "worker_config.json"
         self.log_path = self.config_dir / "worker.log"
         self.checkpoint_path = self.config_dir / "worker_checkpoint.json"
+        self.status_path = self.config_dir / "worker_status.json"
+        self.control_path = self.config_dir / "worker_control.json"
         self.tmp_dir = Path(tempfile.mkdtemp(prefix="ps_worker_tmp_"))
         self.cfg: Dict[str, Any] = self._load_cfg()
         self._running = False
@@ -335,22 +337,152 @@ class WorkerClient:
         self._cooling_until_ts = 0.0
         self._consecutive_net_failures = 0
 
+    @staticmethod
+    def _parse_int_env(name: str, low: int, high: int) -> Optional[int]:
+        raw = os.environ.get(name, "").strip()
+        if not raw:
+            return None
+        try:
+            return max(low, min(high, int(raw)))
+        except ValueError:
+            return None
+
     def get_effective_limits(self) -> Dict[str, Any]:
-        """Resolve thread count, CPU cap, RAM budget, and inter-item delay for the active profile."""
+        """Resolve thread count, CPU cap, RAM budget, and inter-item delay for active profile + env overrides."""
         mode = str(self.intensity or "balanced").lower()
         if mode == "eco":
-            return {"mode": "eco", "cpu_limit_pct": 40, "ram_limit_mb": 1024, "max_threads": 1, "delay_sec": 0.08}
-        if mode == "performance":
-            return {"mode": "performance", "cpu_limit_pct": 90, "ram_limit_mb": 3072, "max_threads": min(4, max(2, (os.cpu_count() or 4) // 2)), "delay_sec": 0.0}
-        if mode == "custom":
-            return {
+            limits = {"mode": "eco", "cpu_limit_pct": 40, "ram_limit_mb": 1024, "max_threads": 1, "delay_sec": 0.08}
+        elif mode == "performance":
+            limits = {"mode": "performance", "cpu_limit_pct": 90, "ram_limit_mb": 3072, "max_threads": min(4, max(2, (os.cpu_count() or 4) // 2)), "delay_sec": 0.0}
+        elif mode == "custom":
+            limits = {
                 "mode": "custom",
                 "cpu_limit_pct": max(15, min(100, int(self.cpu_limit_pct))),
-                "ram_limit_mb": max(512, min(8192, int(self.ram_limit_mb))),
-                "max_threads": max(1, min(8, int(self.max_threads))),
+                "ram_limit_mb": max(512, min(16384, int(self.ram_limit_mb))),
+                "max_threads": max(1, min(16, int(self.max_threads))),
                 "delay_sec": 0.04 if self.cpu_limit_pct < 60 else 0.01,
             }
-        return {"mode": "balanced", "cpu_limit_pct": 65, "ram_limit_mb": 1536, "max_threads": 2, "delay_sec": 0.02}
+        else:
+            limits = {"mode": "balanced", "cpu_limit_pct": 65, "ram_limit_mb": 1536, "max_threads": 2, "delay_sec": 0.02}
+
+        env_cpu = self._parse_int_env("PHOTOSTUDIO_WORKER_CPU_LIMIT", 15, 100)
+        env_ram = self._parse_int_env("PHOTOSTUDIO_WORKER_RAM_LIMIT_MB", 512, 16384)
+        env_threads = self._parse_int_env("PHOTOSTUDIO_WORKER_THREADS", 1, 16)
+        if env_cpu is not None:
+            limits["cpu_limit_pct"] = env_cpu
+        if env_ram is not None:
+            limits["ram_limit_mb"] = env_ram
+        if env_threads is not None:
+            limits["max_threads"] = env_threads
+        return limits
+
+    def apply_thread_limits(self, max_threads: Optional[int] = None) -> int:
+        threads = max(1, min(16, int(max_threads or self.get_effective_limits()["max_threads"])))
+        t_str = str(threads)
+        os.environ["OMP_NUM_THREADS"] = t_str
+        os.environ["OPENBLAS_NUM_THREADS"] = t_str
+        os.environ["MKL_NUM_THREADS"] = t_str
+        if cv2 is not None:
+            try:
+                cv2.setNumThreads(threads)
+            except Exception:
+                pass
+        return threads
+
+    def write_status_snapshot(self) -> None:
+        limits = self.get_effective_limits()
+        payload = {
+            "pid": os.getpid(),
+            "updated_at": time.time(),
+            "worker_version": WORKER_VERSION,
+            "worker_state": self.worker_state,
+            "connection_status": self.connection_status,
+            "paused": self._paused,
+            "running": self._running,
+            "intensity": self.intensity,
+            "limits": limits,
+            "current_task_id": self.current_task_id,
+            "current_task_name": self.current_task_name,
+            "current_person": self.current_person,
+            "current_stage": self.current_stage,
+            "completed_items": self.completed_items,
+            "total_items": self.total_items,
+            "photos_processed": self.photos_processed,
+            "videos_processed": self.videos_processed,
+            "speed_ips": self.speed_ips,
+            "elapsed_sec": self.elapsed_sec,
+            "eta_sec": self.eta_sec,
+            "cooling_remaining_sec": self.cooling_remaining_sec,
+            "last_heartbeat_at": self.last_heartbeat_at,
+            "last_submit_at": self.last_submit_at,
+            "next_task_label": self.next_task_label,
+            "update_status": self.update_status,
+        }
+        tmp = self.config_dir / f".worker_status_{os.getpid()}.tmp"
+        try:
+            tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+            os.replace(tmp, self.status_path)
+        except Exception:
+            try:
+                tmp.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+    def read_external_status(self, max_age_sec: float = 15.0) -> Optional[Dict[str, Any]]:
+        if not self.status_path.is_file():
+            return None
+        try:
+            data = json.loads(self.status_path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                return None
+            if int(data.get("pid") or -1) == os.getpid():
+                return None
+            if (time.time() - float(data.get("updated_at") or 0.0)) > max_age_sec:
+                return None
+            if not data.get("running"):
+                return None
+            return data
+        except Exception:
+            return None
+
+    def send_control_command(self, action: str, **kwargs: Any) -> None:
+        payload = {"action": action, "ts": time.time(), **kwargs}
+        tmp = self.config_dir / f".worker_control_{os.getpid()}.tmp"
+        tmp.write_text(json.dumps(payload), encoding="utf-8")
+        os.replace(tmp, self.control_path)
+
+    def _poll_control_ipc(self) -> None:
+        if not self.control_path.is_file():
+            return
+        try:
+            cmd = json.loads(self.control_path.read_text(encoding="utf-8"))
+            self.control_path.unlink(missing_ok=True)
+        except Exception:
+            return
+        if not isinstance(cmd, dict):
+            return
+        action = str(cmd.get("action") or "").lower()
+        if action == "pause":
+            self._paused = True
+            self.worker_state = "Paused"
+            self.current_stage = "Paused"
+        elif action == "resume":
+            self._paused = False
+            if self.worker_state == "Paused":
+                self.worker_state = "Connected-Idle"
+                self.current_stage = "Idle"
+        elif action == "stop":
+            self._stop_ev.set()
+        elif action == "set_profile":
+            mode = str(cmd.get("intensity") or "").lower()
+            if mode in ("eco", "balanced", "performance", "custom"):
+                self.intensity = mode
+                self.cfg["intensity"] = mode
+                self._save_cfg()
+                self.apply_thread_limits()
+        elif action == "update":
+            self.update_status = "Manual update triggered"
+        self.write_status_snapshot()
 
     def _load_cfg(self) -> Dict[str, Any]:
         if self.cfg_path.is_file():
@@ -445,17 +577,16 @@ class WorkerClient:
 
     def _ensure_models(self) -> None:
         limits = self.get_effective_limits()
-        try:
-            cv2.setNumThreads(int(limits["max_threads"]))
-        except Exception:
-            pass
+        self.apply_thread_limits(limits["max_threads"])
         if self._yunet is None or self._sface is None:
             yn, sf = _find_models()
             self._yunet = cv2.FaceDetectorYN.create(str(yn), "", (320, 320), 0.70, 0.3, 5000)
             self._sface = cv2.FaceRecognizerSF.create(str(sf), "")
 
     def collect_hardware(self) -> Dict[str, Any]:
-        vm = psutil.virtual_memory()
+        vm = psutil.virtual_memory() if psutil is not None else None
+        total_mb = round(vm.total / (1024 * 1024), 1) if vm is not None else 0.0
+        avail_mb = round(vm.available / (1024 * 1024), 1) if vm is not None else 0.0
         isas = ["sse2"]
         cpu_model = platform.processor() or platform.machine()
         gpu_model = "CPU Worker"
@@ -505,6 +636,9 @@ class WorkerClient:
                 batt_pct = round(float(batt.percent), 1)
         except Exception:
             pass
+        phys_cores = (psutil.cpu_count(logical=False) if psutil is not None else None) or os.cpu_count() or 1
+        log_threads = (psutil.cpu_count(logical=True) if psutil is not None else None) or os.cpu_count() or 1
+        cpu_pct = round(psutil.cpu_percent(interval=0.05), 1) if psutil is not None else 0.0
         return {
             "device_name": platform.node() or "PhotoStudio-Worker",
             "os_name": platform.system(),
@@ -512,17 +646,17 @@ class WorkerClient:
             "cpu_vendor": "Intel" if "Intel" in cpu_model else "AMD" if "AMD" in cpu_model else "CPU",
             "cpu_model": cpu_model,
             "cpu_gen": "10th+" if ("10100" in cpu_model or "10" in cpu_model or "11" in cpu_model or "12" in cpu_model) else "Standard",
-            "physical_cores": psutil.cpu_count(logical=False) or 1,
-            "logical_threads": psutil.cpu_count(logical=True) or 1,
+            "physical_cores": phys_cores,
+            "logical_threads": log_threads,
             "arch": platform.machine(),
             "instruction_sets": isas,
-            "total_ram_mb": round(vm.total / (1024 * 1024), 1),
-            "avail_ram_mb": round(vm.available / (1024 * 1024), 1),
+            "total_ram_mb": total_mb,
+            "avail_ram_mb": avail_mb,
             "gpu_model": gpu_model,
             "accel_backends": accel_backends,
             "storage_type": "SSD/Local",
             "storage_free_gb": round(shutil.disk_usage(Path.home()).free / (1024 ** 3), 1),
-            "cpu_usage_pct": round(psutil.cpu_percent(interval=0.05), 1),
+            "cpu_usage_pct": cpu_pct,
             "ac_power_plugged": batt_plugged,
             "battery_percent": batt_pct,
         }
@@ -890,10 +1024,12 @@ class WorkerClient:
         return out_results
 
     def run_once(self) -> bool:
+        self._poll_control_ipc()
         try:
             (self.config_dir / "startup_ok.marker").write_text(time.strftime("%Y-%m-%dT%H:%M:%S"))
         except Exception:
             pass
+        self.apply_thread_limits()
         vm = psutil.virtual_memory()
         cpu_pct = round(psutil.cpu_percent(interval=0.05), 1)
         ram_mb = round(psutil.Process(os.getpid()).memory_info().rss / (1024 * 1024), 1)
@@ -1057,10 +1193,12 @@ class WorkerClient:
     def start_loop(self) -> None:
         self._running = True
         self._stop_ev.clear()
+        self.write_status_snapshot()
         while not self._stop_ev.is_set():
             try:
                 did_work = self.run_once()
                 self._consecutive_net_failures = 0
+                self.write_status_snapshot()
                 if self.worker_state == "Cooling":
                     time.sleep(min(30.0, max(1.0, float(self.cooling_remaining_sec))))
                 else:
@@ -1069,15 +1207,18 @@ class WorkerClient:
                 self.worker_state = "Failed" if "certificate" in str(e).lower() else "Disconnected"
                 self.connection_status = "Disconnected"
                 self.log("error", str(e), level="WARNING")
+                self.write_status_snapshot()
                 self._consecutive_net_failures += 1
                 if self._consecutive_net_failures >= 3 and "certificate" not in str(e).lower():
                     if self._try_recover_controller_host():
                         self._consecutive_net_failures = 0
                 time.sleep(5.0)
         self._running = False
+        self.write_status_snapshot()
 
     def stop(self) -> None:
         self._stop_ev.set()
+        self.write_status_snapshot()
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
 
@@ -1196,20 +1337,39 @@ def main():
         cpu = psutil.cpu_percent(interval=None)
         ram = psutil.Process(os.getpid()).memory_info().rss / (1024 * 1024)
         free_gb = shutil.disk_usage(_worker_dir()).free / (1024 ** 3)
-        rem = max(0, client.total_items - client.completed_items)
-        pct = int((client.completed_items * 100) / client.total_items) if client.total_items > 0 else 0
-        eta_s = f"{client.eta_sec:.0f}s" if client.eta_sec is not None else "—"
-        cool_s = f"{client.cooling_remaining_sec}s" if client.cooling_remaining_sec > 0 else "—"
-        lims = client.get_effective_limits()
-        status_var.set(f"State: {client.worker_state}  |  Controller: {client.connection_status}  |  Profile: {lims['mode'].title()} (<= {lims['cpu_limit_pct']}% CPU)  |  v{WORKER_VERSION}")
-        task_var.set(f"Task: {client.current_task_name} ({client.current_task_id})  |  Person: {client.current_person}  |  Stage: {client.current_stage}")
-        counts_var.set(f"Processed: {client.completed_items}/{client.total_items} ({pct}%)  |  Rem: {rem}  |  Photos: {client.photos_processed}  |  Videos: {client.videos_processed}")
-        perf_var.set(f"Speed: {client.speed_ips:.1f}/s  |  Elapsed: {client.elapsed_sec:.1f}s  |  ETA: {eta_s}  |  Cooling: {cool_s}")
-        sys_var.set(f"CPU: {cpu:.0f}%  |  RAM: {ram:.1f}/{lims['ram_limit_mb']} MB  |  Threads: {lims['max_threads']}  |  Storage Free: {free_gb:.1f} GB  |  Deps: {req_overall[0]}")
-        sync_var.set(f"Heartbeat: {client.last_heartbeat_at}  |  Last Submit: {client.last_submit_at}  |  Next: {client.next_task_label}  |  Update: {client.update_status}")
-        if client.total_items > 0:
-            prog["maximum"] = client.total_items
-            prog["value"] = client.completed_items
+        ext = None if client._running else client.read_external_status()
+        if ext:
+            lims = ext.get("limits", client.get_effective_limits())
+            total_it = int(ext.get("total_items", 0))
+            comp_it = int(ext.get("completed_items", 0))
+            rem = max(0, total_it - comp_it)
+            pct = int((comp_it * 100) / total_it) if total_it > 0 else 0
+            eta_s = f"{float(ext['eta_sec']):.0f}s" if ext.get("eta_sec") is not None else "—"
+            cool_s = f"{int(ext.get('cooling_remaining_sec', 0))}s" if int(ext.get("cooling_remaining_sec", 0)) > 0 else "—"
+            status_var.set(f"State: {ext.get('worker_state')} (Headless PID {ext.get('pid')})  |  Controller: {ext.get('connection_status')}  |  Profile: {str(lims.get('mode', 'balanced')).title()} (<= {lims.get('cpu_limit_pct')}% CPU)  |  v{WORKER_VERSION}")
+            task_var.set(f"Task: {ext.get('current_task_name')} ({ext.get('current_task_id')})  |  Person: {ext.get('current_person')}  |  Stage: {ext.get('current_stage')}")
+            counts_var.set(f"Processed: {comp_it}/{total_it} ({pct}%)  |  Rem: {rem}  |  Photos: {ext.get('photos_processed', 0)}  |  Videos: {ext.get('videos_processed', 0)}")
+            perf_var.set(f"Speed: {float(ext.get('speed_ips', 0.0)):.1f}/s  |  Elapsed: {float(ext.get('elapsed_sec', 0.0)):.1f}s  |  ETA: {eta_s}  |  Cooling: {cool_s}")
+            sys_var.set(f"CPU: {cpu:.0f}%  |  RAM: {ram:.1f}/{lims.get('ram_limit_mb')} MB  |  Threads: {lims.get('max_threads')}  |  Storage Free: {free_gb:.1f} GB  |  Deps: {req_overall[0]}")
+            sync_var.set(f"Heartbeat: {ext.get('last_heartbeat_at')}  |  Last Submit: {ext.get('last_submit_at')}  |  Next: {ext.get('next_task_label')}  |  Update: {ext.get('update_status')}")
+            if total_it > 0:
+                prog["maximum"] = total_it
+                prog["value"] = comp_it
+        else:
+            rem = max(0, client.total_items - client.completed_items)
+            pct = int((client.completed_items * 100) / client.total_items) if client.total_items > 0 else 0
+            eta_s = f"{client.eta_sec:.0f}s" if client.eta_sec is not None else "—"
+            cool_s = f"{client.cooling_remaining_sec}s" if client.cooling_remaining_sec > 0 else "—"
+            lims = client.get_effective_limits()
+            status_var.set(f"State: {client.worker_state}  |  Controller: {client.connection_status}  |  Profile: {lims['mode'].title()} (<= {lims['cpu_limit_pct']}% CPU)  |  v{WORKER_VERSION}")
+            task_var.set(f"Task: {client.current_task_name} ({client.current_task_id})  |  Person: {client.current_person}  |  Stage: {client.current_stage}")
+            counts_var.set(f"Processed: {client.completed_items}/{client.total_items} ({pct}%)  |  Rem: {rem}  |  Photos: {client.photos_processed}  |  Videos: {client.videos_processed}")
+            perf_var.set(f"Speed: {client.speed_ips:.1f}/s  |  Elapsed: {client.elapsed_sec:.1f}s  |  ETA: {eta_s}  |  Cooling: {cool_s}")
+            sys_var.set(f"CPU: {cpu:.0f}%  |  RAM: {ram:.1f}/{lims['ram_limit_mb']} MB  |  Threads: {lims['max_threads']}  |  Storage Free: {free_gb:.1f} GB  |  Deps: {req_overall[0]}")
+            sync_var.set(f"Heartbeat: {client.last_heartbeat_at}  |  Last Submit: {client.last_submit_at}  |  Next: {client.next_task_label}  |  Update: {client.update_status}")
+            if client.total_items > 0:
+                prog["maximum"] = client.total_items
+                prog["value"] = client.completed_items
         root.after(1000, refresh_ui)
 
     client._status_cb = lambda m: None
@@ -1219,10 +1379,20 @@ def main():
     opts_row.pack(fill="x", padx=16, pady=4)
     tk.Label(opts_row, text="Profile:", fg="#BDB76B", bg="#171815").pack(side="left")
     intensity_var = tk.StringVar(value=client.intensity)
+
+    def on_profile_change():
+        val = intensity_var.get()
+        client.intensity = val
+        client.cfg["intensity"] = val
+        client._save_cfg()
+        client.apply_thread_limits()
+        if not client._running and client.read_external_status():
+            client.send_control_command("set_profile", intensity=val)
+
     for mode_lbl in ("eco", "balanced", "performance", "custom"):
         tk.Radiobutton(
             opts_row, text=mode_lbl.title(), variable=intensity_var, value=mode_lbl,
-            command=lambda: (setattr(client, "intensity", intensity_var.get()), client.cfg.__setitem__("intensity", intensity_var.get()), client._save_cfg()),
+            command=on_profile_change,
             bg="#171815", fg="#FDFBD4", selectcolor="#25271F",
         ).pack(side="left", padx=3)
 
@@ -1239,6 +1409,10 @@ def main():
     btns.pack(pady=8)
 
     def do_connect():
+        if client.read_external_status():
+            client.send_control_command("resume")
+            status_var.set("Attached to running Headless Worker (IPC Resume sent)")
+            return
         h, _, p = e_host.get().partition(":")
         if e_code.get().strip():
             try:
@@ -1252,6 +1426,12 @@ def main():
             status_var.set("Connecting…  |  Controller: Connecting")
 
     def do_pause():
+        ext = None if client._running else client.read_external_status()
+        if ext:
+            next_pause = not bool(ext.get("paused"))
+            client.send_control_command("pause" if next_pause else "resume")
+            status_var.set(f"Sent {'Pause' if next_pause else 'Resume'} IPC command to Headless PID {ext.get('pid')}")
+            return
         client._paused = not client._paused
         if client._paused:
             client.worker_state = "Paused"

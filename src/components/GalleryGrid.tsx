@@ -93,6 +93,175 @@ function isPlayableVideoSrc(src: string): boolean {
   );
 }
 
+interface GalleryItemRowProps {
+  item: MediaItem;
+  flatIdx: number;
+  selected: boolean;
+  focused: boolean;
+  showMetadataBadges: boolean;
+  onSelect: (e: React.MouseEvent, path: string, flatIdx: number) => void;
+  onOpenViewer: (item: MediaItem) => void;
+  onOpenEditor: (item: MediaItem) => void;
+  onToggleFav: (path: string) => void;
+  onContextMenu: (e: React.MouseEvent, item: MediaItem) => void;
+}
+
+const GalleryListRow = React.memo<GalleryItemRowProps>(
+  ({ item, flatIdx, selected, focused, onSelect, onOpenViewer, onToggleFav, onContextMenu }) => (
+    <div
+      onClick={() => onOpenViewer(item)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onContextMenu(e, item);
+      }}
+      className="flex items-center gap-3 px-3.5 py-2 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
+      style={{
+        backgroundColor: selected ? 'var(--bg-selected)' : undefined,
+        borderColor: 'var(--border)',
+        outline: focused ? '2px solid var(--accent)' : undefined,
+      }}
+    >
+      <button
+        onClick={(e) => onSelect(e, item.path, flatIdx)}
+        className="cursor-pointer"
+        style={{ color: selected ? 'var(--accent-ink)' : 'var(--text-muted)' }}
+      >
+        {selected ? <CheckSquare size={16} /> : <Square size={16} />}
+      </button>
+      <img
+        src={item.src}
+        alt={item.name}
+        loading="lazy"
+        decoding="async"
+        className="w-14 h-10 rounded-lg object-cover shrink-0"
+      />
+      <div className="flex-1 min-w-0">
+        <div className="font-semibold text-[13px] truncate">{item.name}</div>
+        <div className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
+          {item.folder} · {item.camera || item.kind}
+        </div>
+      </div>
+      <span className="text-[11.5px] hidden md:inline" style={{ color: 'var(--text-secondary)' }}>
+        {formatMB(item.size)}
+      </span>
+      <span className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
+        {item.date.slice(0, 10)}
+      </span>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleFav(item.path);
+        }}
+        className="p-1.5 rounded-full cursor-pointer"
+        style={{ color: item.fav ? 'var(--accent-ink)' : 'var(--text-muted)' }}
+      >
+        <Heart size={14} fill={item.fav ? 'currentColor' : 'none'} />
+      </button>
+    </div>
+  )
+);
+GalleryListRow.displayName = 'GalleryListRow';
+
+const GalleryGridCard = React.memo<GalleryItemRowProps>(
+  ({ item, flatIdx, selected, focused, showMetadataBadges, onSelect, onOpenViewer, onOpenEditor, onToggleFav, onContextMenu }) => (
+    <div
+      className="group relative rounded-2xl overflow-hidden border transition-colors cursor-pointer"
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: selected || focused ? 'var(--accent)' : 'var(--border)',
+        boxShadow: selected || focused ? '0 0 0 2px var(--accent)' : 'none',
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onContextMenu(e, item);
+      }}
+      onClick={(e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) {
+          onSelect(e, item.path, flatIdx);
+        } else {
+          onOpenViewer(item);
+        }
+      }}
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-black/40">
+        {item.kind === 'video' && !item.streamSrc && isPlayableVideoSrc(item.src) ? (
+          <video src={item.src} className="w-full h-full object-cover" muted preload="metadata" />
+        ) : (
+          <img
+            src={item.src}
+            alt={item.name}
+            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+
+        <button
+          onClick={(e) => onSelect(e, item.path, flatIdx)}
+          title="Select (Shift+Click for range)"
+          className="absolute top-2 left-2 p-1.5 rounded-full cursor-pointer opacity-80 group-hover:opacity-100"
+          style={{
+            backgroundColor: 'rgba(16, 25, 35, 0.78)',
+            color: selected ? 'var(--accent)' : '#E8EDF3',
+          }}
+        >
+          {selected ? <CheckSquare size={14} /> : <Square size={14} />}
+        </button>
+
+        <div className="absolute top-2 right-2 flex items-center gap-1">
+          {item.kind === 'photo' && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenEditor(item);
+              }}
+              title="Open in Editor"
+              className="p-1.5 rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+              style={{ backgroundColor: 'rgba(16, 25, 35, 0.82)', color: '#E8EDF3' }}
+            >
+              <Sliders size={13} />
+            </button>
+          )}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFav(item.path);
+            }}
+            title={item.fav ? 'Unfavourite' : 'Favourite'}
+            className="p-1.5 rounded-full cursor-pointer"
+            style={{
+              backgroundColor: 'rgba(16, 25, 35, 0.82)',
+              color: item.fav ? 'var(--accent)' : '#E8EDF3',
+            }}
+          >
+            <Heart size={13} fill={item.fav ? 'currentColor' : 'none'} />
+          </button>
+        </div>
+
+        {item.kind === 'video' && (
+          <div
+            className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-semibold flex items-center gap-1"
+            style={{ backgroundColor: 'rgba(16, 25, 35, 0.86)', color: '#E8EDF3' }}
+          >
+            <Play size={10} fill="currentColor" />
+            {formatDuration(item.duration)}
+          </div>
+        )}
+      </div>
+
+      {showMetadataBadges && (
+        <div className="px-3 py-2 flex items-center justify-between gap-2">
+          <span className="text-[12px] font-semibold truncate">{item.name}</span>
+          <span className="text-[11px] shrink-0" style={{ color: 'var(--text-muted)' }}>
+            {item.date.slice(0, 10)}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+);
+GalleryGridCard.displayName = 'GalleryGridCard';
+
 export const GalleryGrid: React.FC<GalleryGridProps> = ({
   items,
   thumbnailSize,
@@ -288,6 +457,10 @@ export const GalleryGrid: React.FC<GalleryGridProps> = ({
     [sortedItems, onToggleSelect]
   );
 
+  const handleOpenContextMenu = useCallback((e: React.MouseEvent, item: MediaItem) => {
+    setContextMenu({ x: e.clientX, y: e.clientY, item });
+  }, []);
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (sortedItems.length === 0) return;
     if (e.key === 'ArrowRight') {
@@ -344,50 +517,52 @@ export const GalleryGrid: React.FC<GalleryGridProps> = ({
       }}
     >
       {selectedPaths.size > 0 && (
-        <div
-          className="ps-glass flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-full border sticky top-2 z-20"
-          style={{ borderColor: 'var(--accent)' }}
-        >
-          <span className="font-bold text-[12.5px]" style={{ color: 'var(--accent-ink)' }}>
-            {selectedPaths.size} selected
-          </span>
-          {onOpenVideoToPicture && (() => {
-            const selectedVids: string[] = [];
-            for (const p of selectedPaths) {
-              const idx = pathToIndex.get(p);
-              const m = idx !== undefined ? sortedItems[idx] : undefined;
-              if (m && m.kind === 'video') selectedVids.push(m.path);
-            }
-            if (selectedVids.length === 0) return null;
-            return (
-              <button
-                className="ps-btn-primary !py-1"
-                onClick={() => onOpenVideoToPicture(selectedVids)}
-              >
-                <Play size={13} /> Video to Picture ({selectedVids.length})
-              </button>
-            );
-          })()}
-          {onBulkAddToAlbum && (
-            <button
-              className="ps-btn !py-1"
-              onClick={() => onBulkAddToAlbum(Array.from(selectedPaths))}
-            >
-              <FolderPlus size={14} /> Add to Album
-            </button>
-          )}
-          <button
-            className="ps-btn-danger !py-1"
-            onClick={() => {
-              onTrashItems(Array.from(selectedPaths));
-              onClearSelection();
-            }}
+        <div className="sticky top-2 z-20 pointer-events-none">
+          <div
+            className="ps-glass pointer-events-auto flex flex-wrap items-center gap-2 px-4 py-2.5 rounded-full border"
+            style={{ borderColor: 'var(--accent)' }}
           >
-            <Trash2 size={14} /> Move to Trash
-          </button>
-          <button className="ps-btn !py-1 ml-auto" onClick={onClearSelection}>
-            Clear
-          </button>
+            <span className="font-bold text-[12.5px]" style={{ color: 'var(--accent-ink)' }}>
+              {selectedPaths.size} selected
+            </span>
+            {onOpenVideoToPicture && (() => {
+              const selectedVids: string[] = [];
+              for (const p of selectedPaths) {
+                const idx = pathToIndex.get(p);
+                const m = idx !== undefined ? sortedItems[idx] : undefined;
+                if (m && m.kind === 'video') selectedVids.push(m.path);
+              }
+              if (selectedVids.length === 0) return null;
+              return (
+                <button
+                  className="ps-btn-primary !py-1"
+                  onClick={() => onOpenVideoToPicture(selectedVids)}
+                >
+                  <Play size={13} /> Video to Picture ({selectedVids.length})
+                </button>
+              );
+            })()}
+            {onBulkAddToAlbum && (
+              <button
+                className="ps-btn !py-1"
+                onClick={() => onBulkAddToAlbum(Array.from(selectedPaths))}
+              >
+                <FolderPlus size={14} /> Add to Album
+              </button>
+            )}
+            <button
+              className="ps-btn-danger !py-1"
+              onClick={() => {
+                onTrashItems(Array.from(selectedPaths));
+                onClearSelection();
+              }}
+            >
+              <Trash2 size={14} /> Move to Trash
+            </button>
+            <button className="ps-btn !py-1 ml-auto" onClick={onClearSelection}>
+              Clear
+            </button>
+          </div>
         </div>
       )}
 
@@ -418,60 +593,20 @@ export const GalleryGrid: React.FC<GalleryGridProps> = ({
             <div className="ps-card overflow-hidden divide-y" style={{ borderColor: 'var(--border)' }}>
               {grp.items.map((item) => {
                 const flatIdx = pathToIndex.get(item.path) ?? -1;
-                const selected = selectedPaths.has(item.path);
-                const focused = flatIdx === focusedIndex;
                 return (
-                  <div
+                  <GalleryListRow
                     key={item.path}
-                    onClick={() => onOpenViewer(item)}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setContextMenu({ x: e.clientX, y: e.clientY, item });
-                    }}
-                    className="flex items-center gap-3 px-3.5 py-2 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
-                    style={{
-                      backgroundColor: selected ? 'var(--bg-selected)' : undefined,
-                      borderColor: 'var(--border)',
-                      outline: focused ? '2px solid var(--accent)' : undefined,
-                    }}
-                  >
-                    <button
-                      onClick={(e) => handleItemSelect(e, item.path, flatIdx)}
-                      className="cursor-pointer"
-                      style={{ color: selected ? 'var(--accent-ink)' : 'var(--text-muted)' }}
-                    >
-                      {selected ? <CheckSquare size={16} /> : <Square size={16} />}
-                    </button>
-                    <img
-                      src={item.src}
-                      alt={item.name}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-14 h-10 rounded-lg object-cover shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-[13px] truncate">{item.name}</div>
-                      <div className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
-                        {item.folder} · {item.camera || item.kind}
-                      </div>
-                    </div>
-                    <span className="text-[11.5px] hidden md:inline" style={{ color: 'var(--text-secondary)' }}>
-                      {formatMB(item.size)}
-                    </span>
-                    <span className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>
-                      {item.date.slice(0, 10)}
-                    </span>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleFav(item.path);
-                      }}
-                      className="p-1.5 rounded-full cursor-pointer"
-                      style={{ color: item.fav ? 'var(--accent-ink)' : 'var(--text-muted)' }}
-                    >
-                      <Heart size={14} fill={item.fav ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
+                    item={item}
+                    flatIdx={flatIdx}
+                    selected={selectedPaths.has(item.path)}
+                    focused={flatIdx === focusedIndex}
+                    showMetadataBadges={showMetadataBadges}
+                    onSelect={handleItemSelect}
+                    onOpenViewer={onOpenViewer}
+                    onOpenEditor={onOpenEditor}
+                    onToggleFav={onToggleFav}
+                    onContextMenu={handleOpenContextMenu}
+                  />
                 );
               })}
             </div>
@@ -485,104 +620,20 @@ export const GalleryGrid: React.FC<GalleryGridProps> = ({
             >
               {grp.items.map((item) => {
                 const flatIdx = pathToIndex.get(item.path) ?? -1;
-                const selected = selectedPaths.has(item.path);
-                const focused = flatIdx === focusedIndex;
                 return (
-                  <div
+                  <GalleryGridCard
                     key={item.path}
-                    className="group relative rounded-2xl overflow-hidden border transition-colors cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--bg-surface)',
-                      borderColor: selected || focused ? 'var(--accent)' : 'var(--border)',
-                      boxShadow: selected || focused ? '0 0 0 2px var(--accent)' : 'none',
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setContextMenu({ x: e.clientX, y: e.clientY, item });
-                    }}
-                    onClick={(e) => {
-                      if (e.ctrlKey || e.metaKey || e.shiftKey) {
-                        handleItemSelect(e, item.path, flatIdx);
-                      } else {
-                        onOpenViewer(item);
-                      }
-                    }}
-                  >
-                    <div className="relative aspect-[4/3] overflow-hidden bg-black/40">
-                      {item.kind === 'video' && !item.streamSrc && isPlayableVideoSrc(item.src) ? (
-                        <video src={item.src} className="w-full h-full object-cover" muted preload="metadata" />
-                      ) : (
-                        <img
-                          src={item.src}
-                          alt={item.name}
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      )}
-
-                      <button
-                        onClick={(e) => handleItemSelect(e, item.path, flatIdx)}
-                        title="Select (Shift+Click for range)"
-                        className="absolute top-2 left-2 p-1.5 rounded-full cursor-pointer opacity-80 group-hover:opacity-100"
-                        style={{
-                          backgroundColor: 'rgba(16, 25, 35, 0.78)',
-                          color: selected ? 'var(--accent)' : '#E8EDF3',
-                        }}
-                      >
-                        {selected ? <CheckSquare size={14} /> : <Square size={14} />}
-                      </button>
-
-                      <div className="absolute top-2 right-2 flex items-center gap-1">
-                        {item.kind === 'photo' && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onOpenEditor(item);
-                            }}
-                            title="Open in Editor"
-                            className="p-1.5 rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
-                            style={{ backgroundColor: 'rgba(16, 25, 35, 0.82)', color: '#E8EDF3' }}
-                          >
-                            <Sliders size={13} />
-                          </button>
-                        )}
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleFav(item.path);
-                          }}
-                          title={item.fav ? 'Unfavourite' : 'Favourite'}
-                          className="p-1.5 rounded-full cursor-pointer"
-                          style={{
-                            backgroundColor: 'rgba(16, 25, 35, 0.82)',
-                            color: item.fav ? 'var(--accent)' : '#E8EDF3',
-                          }}
-                        >
-                          <Heart size={13} fill={item.fav ? 'currentColor' : 'none'} />
-                        </button>
-                      </div>
-
-                      {item.kind === 'video' && (
-                        <div
-                          className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-semibold flex items-center gap-1"
-                          style={{ backgroundColor: 'rgba(16, 25, 35, 0.86)', color: '#E8EDF3' }}
-                        >
-                          <Play size={10} fill="currentColor" />
-                          {formatDuration(item.duration)}
-                        </div>
-                      )}
-                    </div>
-
-                    {showMetadataBadges && (
-                      <div className="px-3 py-2 flex items-center justify-between gap-2">
-                        <span className="text-[12px] font-semibold truncate">{item.name}</span>
-                        <span className="text-[11px] shrink-0" style={{ color: 'var(--text-muted)' }}>
-                          {item.date.slice(0, 10)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                    item={item}
+                    flatIdx={flatIdx}
+                    selected={selectedPaths.has(item.path)}
+                    focused={flatIdx === focusedIndex}
+                    showMetadataBadges={showMetadataBadges}
+                    onSelect={handleItemSelect}
+                    onOpenViewer={onOpenViewer}
+                    onOpenEditor={onOpenEditor}
+                    onToggleFav={onToggleFav}
+                    onContextMenu={handleOpenContextMenu}
+                  />
                 );
               })}
             </div>

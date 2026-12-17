@@ -32,24 +32,72 @@ from ..core.database import get_db
 from .device_manager_service import get_device_manager, log_device_event
 
 
+def _normalize_sync_rel_path(raw_path: str) -> str:
+    """Normalize a relative sync folder/file path and return '' if empty or unsafe (traversal/absolute/drive)."""
+    cleaned = str(raw_path or "").replace("\\", "/").strip()
+    if not cleaned or "\x00" in cleaned:
+        return ""
+    if cleaned.startswith("/") or (len(cleaned) >= 2 and cleaned[1] == ":"):
+        return ""
+    parts = [seg for seg in cleaned.split("/") if seg != ""]
+    if not parts or any(seg in (".", "..") for seg in parts):
+        return ""
+    return "/".join(parts)
+
+
 def _android_rule_allows_path(rule: Dict[str, Any], path: str, *, download: bool) -> bool:
-    modes = ('two_way', 'two_way_additive', 'download_only', 'pc_to_phone') if download else (
-        'two_way', 'two_way_additive', 'upload_only', 'phone_to_pc'
+    modes = ("two_way", "two_way_additive", "download_only", "pc_to_phone") if download else (
+        "two_way", "two_way_additive", "upload_only", "phone_to_pc"
     )
-    folder = str(rule.get('phone_folder', '')).strip('/').casefold()
-    rel = str(path).lstrip('/').casefold()
-    return (bool(rule.get('enabled')) and rule.get('sync_mode') in modes and bool(folder)
-            and not any(part in ('.', '..') for part in (folder + '/' + rel).split('/'))
-            and rel.startswith(folder + '/'))
+    if not bool(rule.get("enabled")):
+        return False
+    mode_norm = str(rule.get("sync_mode") or "").strip().lower()
+    if mode_norm not in modes:
+        return False
+    folder = _normalize_sync_rel_path(str(rule.get("phone_folder", ""))).casefold()
+    rel = _normalize_sync_rel_path(str(path)).casefold()
+    if not folder or not rel:
+        return False
+    return rel == folder or rel.startswith(folder + "/")
 
 
 def _adapt_android_sync_diff(result: Dict[str, Any], rules: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
-    """Keep the Android local_items response compatible with its typed sync DTO."""
+    """Keep the Android local_items response compatible with its typed sync DTO.
+
+    Fail-closed empty-rule policy:
+    - When `rules is None` (explicit legacy DTO adaptation without device rule context),
+      `to_upload` and `conflicts` are preserved verbatim.
+    - When `rules` is a list (including empty `[]` or all-disabled rules), BOTH
+      `to_upload` and `conflicts` require at least one matching enabled upload rule,
+      so a device with zero enabled rules cannot upload or trigger conflict actions.
+    """
+    def _item_rel(item: Any) -> str:
+        if isinstance(item, str):
+            return item
+        if isinstance(item, dict):
+            return str(item.get("rel_path") or item.get("path") or "")
+        return ""
+
+    raw_uploads = result.get("to_upload", [])
+    raw_conflicts = result.get("conflicts", [])
+    if rules is None:
+        return {
+            **result,
+            "to_upload": [_item_rel(item) for item in raw_uploads],
+            "conflicts": [{"path": _item_rel(item)} for item in raw_conflicts],
+        }
     return {
         **result,
-        "to_upload": [str(item.get("rel_path", "")) for item in result.get("to_upload", [])
-                      if not rules or any(_android_rule_allows_path(rule, str(item.get("rel_path", "")), download=False) for rule in rules)],
-        "conflicts": [{"path": str(item.get("rel_path", ""))} for item in result.get("conflicts", [])],
+        "to_upload": [
+            _item_rel(item)
+            for item in raw_uploads
+            if any(_android_rule_allows_path(rule, _item_rel(item), download=False) for rule in rules)
+        ],
+        "conflicts": [
+            {"path": _item_rel(item)}
+            for item in raw_conflicts
+            if any(_android_rule_allows_path(rule, _item_rel(item), download=False) for rule in rules)
+        ],
     }
 
 
@@ -58,20 +106,23 @@ def _android_scoped_sync_downloads(device_id: str, manifest: List[Dict[str, Any]
     from .mobile_sync_service import compute_sync_diff, list_mobile_sync_rules
     candidates: Dict[str, Dict[str, Any]] = {}
     for rule in list_mobile_sync_rules(device_id):
-        if not _android_rule_allows_path(rule, str(rule.get('phone_folder', '')).strip('/') + '/item', download=True):
+        phone_folder = _normalize_sync_rel_path(str(rule.get("phone_folder", "")))
+        if not phone_folder or not _android_rule_allows_path(rule, phone_folder + "/item", download=True):
             continue
-        diff = compute_sync_diff(device_id, 'pc_to_phone', str(rule['pc_dest_folder']), manifest)
-        for item in diff.get('to_download', []):
-            if _android_rule_allows_path(rule, str(item.get('rel_path', '')), download=True):
-                candidates[str(item['path'])] = item
+        diff = compute_sync_diff(device_id, "pc_to_phone", str(rule.get("pc_dest_folder", "")), manifest)
+        for item in diff.get("to_download", []):
+            rel = str(item.get("rel_path", "")).lstrip("/")
+            scoped_rel = rel if rel.casefold().startswith(phone_folder.casefold() + "/") else f"{phone_folder}/{rel}"
+            if _android_rule_allows_path(rule, scoped_rel, download=True):
+                candidates[str(item["path"])] = {**item, "rel_path": scoped_rel}
     if not candidates:
         return []
     out = []
     with get_db(readonly=True) as conn:
         for path, item in candidates.items():
             row = conn.execute(
-                'SELECT COALESCE(m.id,m.rowid) FROM media m WHERE m.path=? AND m.hidden=0 '
-                'AND m.trash_date IS NULL AND NOT EXISTS (SELECT 1 FROM private_media p WHERE p.path=m.path)',
+                "SELECT COALESCE(m.id,m.rowid) FROM media m WHERE m.path=? AND m.hidden=0 "
+                "AND m.trash_date IS NULL AND NOT EXISTS (SELECT 1 FROM private_media p WHERE p.path=m.path)",
                 (path,),
             ).fetchone()
             if row:
@@ -79,10 +130,10 @@ def _android_scoped_sync_downloads(device_id: str, manifest: List[Dict[str, Any]
                 if not source.is_relative_to(SOURCE_DIR.resolve()) or not source.is_file():
                     continue
                 digest = hashlib.sha256()
-                with source.open('rb') as stream:
-                    for block in iter(lambda: stream.read(1024 * 1024), b''):
+                with source.open("rb") as stream:
+                    for block in iter(lambda: stream.read(1024 * 1024), b""):
                         digest.update(block)
-                out.append({**item, 'id': int(row[0]), 'sha256': digest.hexdigest()})
+                out.append({**item, "id": int(row[0]), "sha256": digest.hexdigest()})
     return out
 
 
@@ -537,6 +588,19 @@ class _ControllerHandler(BaseHTTPRequestHandler):
         if p == "/api/desktop/v1/ui_prefs":
             from .desktop_bridge import handle_desktop_ui_prefs_get
             self._send_json(200, handle_desktop_ui_prefs_get())
+            return
+        if p == "/api/desktop/v1/people/groups":
+            from .desktop_bridge import handle_desktop_people_groups_list
+            self._send_json(200, handle_desktop_people_groups_list())
+            return
+        if p == "/api/desktop/v1/mobile/sync":
+            from .desktop_bridge import handle_desktop_mobile_sync
+            did = str(qs.get("deviceId", qs.get("device_id", [""]))[0]).strip()
+            self._send_json(200, handle_desktop_mobile_sync({"action": "list_rules", "deviceId": did}))
+            return
+        if p == "/api/desktop/v1/system/diagnostics":
+            from .desktop_bridge import get_system_diagnostics_desktop
+            self._send_json(200, get_system_diagnostics_desktop())
             return
         self._send_json(404, {"error": f"Unknown desktop route: {p}"})
 
@@ -1873,13 +1937,18 @@ class _ControllerHandler(BaseHTTPRequestHandler):
             if not mob:
                 return
             from .mobile_sync_service import upsert_mobile_sync_rule
-            res = upsert_mobile_sync_rule(
-                mob["device_id"],
-                phone_folder=str(body.get("phone_folder") or body.get("folder_path") or "DCIM/Camera"),
-                pc_dest_folder=str(body.get("pc_dest_folder", "Mobile_Backups")),
-                sync_mode=str(body.get("sync_mode") or body.get("direction") or "phone_to_pc"),
-                enabled=bool(body.get("enabled", True)),
-            )
+            try:
+                res = upsert_mobile_sync_rule(
+                    mob["device_id"],
+                    phone_folder=str(body.get("phone_folder") or body.get("folder_path") or "DCIM/Camera"),
+                    pc_dest_folder=str(body.get("pc_dest_folder", "Mobile_Backups")),
+                    sync_mode=str(body.get("sync_mode") or body.get("direction") or "phone_to_pc"),
+                    enabled=bool(body.get("enabled", True)),
+                    rule_id=body.get("rule_id"),
+                )
+            except ValueError as ve:
+                self._send_json(400, {"error": str(ve)})
+                return
             res.setdefault("folder_path", res.get("phone_folder", "DCIM/Camera"))
             res.setdefault("direction", res.get("sync_mode", "upload_only"))
             res.setdefault("wifi_only", bool(body.get("wifi_only", True)))
@@ -2345,6 +2414,14 @@ class _ControllerHandler(BaseHTTPRequestHandler):
             if self.path == "/api/desktop/v1/people/manage":
                 from .desktop_bridge import handle_desktop_people_manage
                 self._send_json(200, handle_desktop_people_manage(body))
+                return
+            if self.path == "/api/desktop/v1/people/groups":
+                from .desktop_bridge import handle_desktop_people_groups_manage
+                self._send_json(200, handle_desktop_people_groups_manage(body))
+                return
+            if self.path == "/api/desktop/v1/mobile/sync":
+                from .desktop_bridge import handle_desktop_mobile_sync
+                self._send_json(200, handle_desktop_mobile_sync(body))
                 return
             if self.path == "/api/desktop/v1/sorting/drafts":
                 from ..core.config import is_safe_preview_mode

@@ -264,9 +264,47 @@ def recheck_flagged_unreadable(
     return summary
 
 
+def _verify_recovered_video(out_path: Path) -> Tuple[bool, str, Dict[str, Any]]:
+    if not out_path.is_file() or out_path.stat().st_size <= 0:
+        return False, "Recovered output missing or empty", {}
+    ok_ffp, ffp_data, ffp_err = _run_ffprobe(out_path)
+    meta: Dict[str, Any] = {}
+    if ok_ffp:
+        fmt = ffp_data.get("format", {})
+        vstreams = [s for s in ffp_data.get("streams", []) if s.get("codec_type") == "video"]
+        if not vstreams:
+            return False, "Recovered output contains no playable video stream", meta
+        vs = vstreams[0]
+        try:
+            dur = round(float(fmt.get("duration") or 0.0), 2)
+        except Exception:
+            dur = 0.0
+        meta = {
+            "codec": str(vs.get("codec_name", "")),
+            "container": str(fmt.get("format_name", "mp4")),
+            "duration": dur,
+            "width": int(vs.get("width") or 0),
+            "height": int(vs.get("height") or 0),
+        }
+        if meta["width"] <= 0 or meta["height"] <= 0:
+            return False, "Recovered video stream has invalid dimensions", meta
+    elif shutil.which("ffprobe"):
+        return False, (ffp_err or "ffprobe rejected recovered output"), meta
+
+    if decode_video_frame_ffmpeg(out_path, 0.0) is None:
+        return False, "Recovered file failed frame decode verification", meta
+    return True, "", meta
+
+
 def recover_video_safe(rel_path: str) -> Dict[str, Any]:
     """Non-destructive FFmpeg recovery: tries container remux first, then safe transcode."""
-    src = SOURCE_DIR / rel_path
+    clean_rel = str(rel_path or "").replace("\\", "/").strip()
+    if not clean_rel or "\x00" in clean_rel or clean_rel.startswith("/") or any(p in (".", "..") for p in clean_rel.split("/")):
+        return {"ok": False, "status": "Invalid path", "error": "Invalid or unsafe relative media path"}
+    src_root = SOURCE_DIR.resolve()
+    src = (src_root / clean_rel).resolve()
+    if not src.is_relative_to(src_root):
+        return {"ok": False, "status": "Invalid path", "error": "Path escapes library root"}
     if not src.is_file():
         return {"ok": False, "status": "Missing file", "error": "Original file missing"}
     if not shutil.which("ffmpeg"):
@@ -275,51 +313,100 @@ def recover_video_safe(rel_path: str) -> Dict[str, Any]:
     import hashlib
     rec_dir = APP_DIR / "recovered"
     rec_dir.mkdir(parents=True, exist_ok=True)
-    slug = hashlib.sha256(rel_path.encode("utf-8")).hexdigest()[:8]
+    slug = hashlib.sha256(clean_rel.encode("utf-8")).hexdigest()[:8]
     out_path = rec_dir / f"{src.stem}_{slug}_recovered.mp4"
+    tmp_path = rec_dir / f".{src.stem}_{slug}_recover.tmp.mp4"
 
     # Attempt 1: Non-destructive stream remux
+    tmp_path.unlink(missing_ok=True)
     try:
         r1 = subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-c", "copy", "-movflags", "+faststart", str(out_path)],
+            ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-c", "copy", "-movflags", "+faststart", str(tmp_path)],
             capture_output=True, text=True, timeout=60,
         )
     except subprocess.TimeoutExpired:
-        out_path.unlink(missing_ok=True)
+        tmp_path.unlink(missing_ok=True)
         return {"ok": False, "status": "Recovery timed out", "error": "FFmpeg remux timed out"}
-    if r1.returncode == 0 and out_path.is_file() and out_path.stat().st_size > 0:
-        if decode_video_frame_ffmpeg(out_path, 0.0) is not None:
-            _mark_recovered(rel_path, str(out_path))
-            return {"ok": True, "status": "Successfully recovered", "recovered_path": str(out_path), "method": "remux"}
+    if r1.returncode == 0:
+        verified, verr, vmeta = _verify_recovered_video(tmp_path)
+        if verified:
+            os.replace(tmp_path, out_path)
+            _mark_recovered(clean_rel, str(out_path), vmeta)
+            return {
+                "ok": True,
+                "status": "Successfully recovered",
+                "original_preserved": True,
+                "recovered_path": str(out_path),
+                "method": "remux",
+                "meta": vmeta,
+            }
 
     # Attempt 2: Safe error-tolerant transcode
-    r2 = subprocess.run(
-        [
-            "ffmpeg", "-y", "-v", "error", "-err_detect", "ignore_err", "-i", str(src),
-            "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-c:a", "aac", "-movflags", "+faststart", str(out_path),
-        ],
-        capture_output=True, text=True, timeout=120,
-    )
-    if r2.returncode == 0 and out_path.is_file() and out_path.stat().st_size > 0:
-        if decode_video_frame_ffmpeg(out_path, 0.0) is not None:
-            _mark_recovered(rel_path, str(out_path))
-            return {"ok": True, "status": "Successfully recovered", "recovered_path": str(out_path), "method": "transcode"}
+    tmp_path.unlink(missing_ok=True)
+    try:
+        r2 = subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error", "-err_detect", "ignore_err", "-i", str(src),
+                "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-movflags", "+faststart", str(tmp_path),
+            ],
+            capture_output=True, text=True, timeout=120,
+        )
+    except subprocess.TimeoutExpired:
+        tmp_path.unlink(missing_ok=True)
+        return {"ok": False, "status": "Recovery timed out", "error": "FFmpeg transcode timed out"}
+    if r2.returncode == 0:
+        verified, verr2, vmeta = _verify_recovered_video(tmp_path)
+        if verified:
+            os.replace(tmp_path, out_path)
+            _mark_recovered(clean_rel, str(out_path), vmeta)
+            return {
+                "ok": True,
+                "status": "Successfully recovered",
+                "original_preserved": True,
+                "recovered_path": str(out_path),
+                "method": "transcode",
+                "meta": vmeta,
+            }
+        err_msg = verr2
+    else:
+        err_msg = (r2.stderr or r1.stderr or "FFmpeg recovery failed").strip()
 
-    out_path.unlink(missing_ok=True)
+    tmp_path.unlink(missing_ok=True)
     return {
         "ok": False,
         "status": "Confirmed corruption",
-        "error": (r2.stderr or r1.stderr or "FFmpeg recovery failed").strip()[:300],
+        "original_preserved": True,
+        "error": err_msg[:300] or "Irrecoverable video stream",
     }
 
 
-def _mark_recovered(rel_path: str, recovered_path: str) -> None:
+def _mark_recovered(rel_path: str, recovered_path: str, vmeta: Optional[Dict[str, Any]] = None) -> None:
     now_iso = datetime.datetime.now().isoformat(timespec="seconds")
+    meta = vmeta or {}
     with get_db() as conn:
-        conn.execute(
-            "UPDATE media_health SET status='Successfully recovered', recovered_path=?, checked_at=? WHERE path=?",
+        cur = conn.execute(
+            "UPDATE media_health SET status='Successfully recovered', recovered_path=?, checked_at=?, "
+            "ffmpeg_ok=1, error_detail='' WHERE path=?",
             (recovered_path, now_iso, rel_path),
         )
+        if cur.rowcount == 0:
+            conn.execute(
+                "INSERT OR REPLACE INTO media_health"
+                "(path, media_kind, status, codec, container, duration, width, height, rotation, "
+                "opencv_ok, ffmpeg_ok, error_detail, recovered_path, checked_at) "
+                "VALUES(?, 'video', 'Successfully recovered', ?, ?, ?, ?, ?, 0, 0, 1, '', ?, ?)",
+                (
+                    rel_path,
+                    str(meta.get("codec", "")),
+                    str(meta.get("container", "mp4")),
+                    float(meta.get("duration", 0.0)),
+                    int(meta.get("width", 0)),
+                    int(meta.get("height", 0)),
+                    recovered_path,
+                    now_iso,
+                ),
+            )
 
 
 def get_media_health_summary() -> Dict[str, Any]:

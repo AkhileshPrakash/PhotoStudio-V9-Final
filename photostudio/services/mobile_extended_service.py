@@ -282,9 +282,19 @@ def mobile_manage_person_groups(action: str, body: Dict[str, Any]) -> Dict[str, 
     if action == "create":
         res = pgs.create_person_group(str(body.get("name", "")), body.get("cover_media_path"))
         gid = str(res["group_id"])
-        pids = [int(x) for x in (body.get("person_ids") or []) if x is not None]
-        for pid in pids:
-            pname = _resolve_person_name("", person_id=pid)
+        pids: List[int] = []
+        for raw_p in (body.get("person_ids") or []):
+            if raw_p is None:
+                continue
+            sval = str(raw_p).strip()
+            if not sval:
+                continue
+            if sval.isdigit():
+                pid = int(sval)
+                pname = _resolve_person_name("", person_id=pid)
+                pids.append(pid)
+            else:
+                pname = _resolve_person_name(sval)
             if pname:
                 pgs.add_member_to_group(gid, "person", pname, False)
         for item in mobile_list_person_groups():
@@ -301,9 +311,19 @@ def mobile_manage_person_groups(action: str, body: Dict[str, Any]) -> Dict[str, 
         return {"ok": True, "id": 0, "name": new_n, "person_ids": [], "sub_album_count": 0}
     if action == "assign":
         gid = _resolve_group_string_id(body.get("group_id"))
-        pids = [int(x) for x in (body.get("person_ids") or []) if x is not None]
-        for pid in pids:
-            pname = _resolve_person_name("", person_id=pid)
+        pids = []
+        for raw_p in (body.get("person_ids") or []):
+            if raw_p is None:
+                continue
+            sval = str(raw_p).strip()
+            if not sval:
+                continue
+            if sval.isdigit():
+                pid = int(sval)
+                pname = _resolve_person_name("", person_id=pid)
+                pids.append(pid)
+            else:
+                pname = _resolve_person_name(sval)
             if pname:
                 pgs.add_member_to_group(gid, "person", pname, False)
         for item in mobile_list_person_groups():

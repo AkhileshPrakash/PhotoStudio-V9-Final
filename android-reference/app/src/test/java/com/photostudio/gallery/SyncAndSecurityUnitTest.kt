@@ -10,7 +10,9 @@ import com.photostudio.core.model.UploadInitRequest
 import com.photostudio.core.network.ContractMockDesktopApiClient
 import com.photostudio.core.network.LanNetworkStatus
 import com.photostudio.core.network.MobileAuthSession
+import com.photostudio.core.media.db.SyncRuleEntity
 import com.photostudio.core.security.PcPrivateSessionState
+import com.photostudio.gallery.sync.SyncEngine
 import com.photostudio.gallery.ui.extras.ApkUpdateManager
 import java.security.SecureRandom
 import javax.crypto.AEADBadTagException
@@ -178,6 +180,64 @@ class SyncAndSecurityUnitTest {
         val privLib = mock.fetchPrivateLibrary(session, true, unlock.privateSession, limit = 10, offset = 0).getOrThrow()
         assertTrue(privLib.items.isNotEmpty())
         assertEquals("KEEP_BOTH_AND_NOTIFY", ConflictResolutionPolicy.KEEP_BOTH_AND_NOTIFY.name)
+    }
+
+    @Test
+    fun `sync rules enforce direction fail closed on empty disabled and traversal paths`() {
+        val emptyEval = SyncEngine.evaluateSyncRuleScope(emptyList())
+        assertFalse(emptyEval.allowUpload)
+        assertFalse(emptyEval.allowDownload)
+        assertEquals(0, emptyEval.enabledRuleCount)
+
+        val disabledOnly = listOf(
+            SyncRuleEntity(
+                id = "r-dis",
+                folderPath = "DCIM/Camera",
+                bucketId = null,
+                direction = "two_way",
+                wifiOnly = true,
+                enabled = false,
+                updatedEpochMs = 1L,
+            ),
+        )
+        val disabledEval = SyncEngine.evaluateSyncRuleScope(disabledOnly)
+        assertFalse(disabledEval.allowUpload)
+        assertFalse(disabledEval.allowDownload)
+        assertFalse(SyncEngine.isPathAllowedByRules("DCIM/Camera/a.jpg", disabledOnly, SyncEngine.SyncDirection.UPLOAD))
+
+        val uploadOnlyRule = listOf(
+            SyncRuleEntity(
+                id = "r-up",
+                folderPath = "DCIM/Camera",
+                bucketId = null,
+                direction = "upload_only",
+                wifiOnly = true,
+                enabled = true,
+                updatedEpochMs = 1L,
+            ),
+        )
+        assertTrue(SyncEngine.isPathAllowedByRules("dcim/camera/IMG_01.jpg", uploadOnlyRule, SyncEngine.SyncDirection.UPLOAD))
+        assertFalse(SyncEngine.isPathAllowedByRules("dcim/camera/IMG_01.jpg", uploadOnlyRule, SyncEngine.SyncDirection.DOWNLOAD))
+        assertFalse(SyncEngine.isPathAllowedByRules("DCIM/Screenshots/s.png", uploadOnlyRule, SyncEngine.SyncDirection.UPLOAD))
+
+        val downloadOnlyRule = listOf(
+            SyncRuleEntity(
+                id = "r-dl",
+                folderPath = "Pictures/Vacation",
+                bucketId = null,
+                direction = "download_only",
+                wifiOnly = true,
+                enabled = true,
+                updatedEpochMs = 1L,
+            ),
+        )
+        assertFalse(SyncEngine.isPathAllowedByRules("Pictures/Vacation/v1.jpg", downloadOnlyRule, SyncEngine.SyncDirection.UPLOAD))
+        assertTrue(SyncEngine.isPathAllowedByRules("Pictures/Vacation/v1.jpg", downloadOnlyRule, SyncEngine.SyncDirection.DOWNLOAD))
+
+        assertEquals(null, SyncEngine.normalizeSyncRelPath("../etc/passwd"))
+        assertEquals(null, SyncEngine.normalizeSyncRelPath("/DCIM/Camera/a.jpg"))
+        assertEquals(null, SyncEngine.normalizeSyncRelPath("C:\\DCIM\\a.jpg"))
+        assertFalse(SyncEngine.isPathAllowedByRules("DCIM/Camera/../../secret.jpg", uploadOnlyRule, SyncEngine.SyncDirection.UPLOAD))
     }
 
     private fun pbkdf2(pin: String, salt: ByteArray): ByteArray {

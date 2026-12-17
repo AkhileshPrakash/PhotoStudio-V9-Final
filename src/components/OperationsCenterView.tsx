@@ -12,14 +12,12 @@ import {
   ShieldOff,
 } from 'lucide-react';
 import { PhotoStudioStore } from '../store/usePhotoStudioStore';
-import { PhotoStudioApiClient } from '../api/photostudioClient';
 
 export const OperationsCenterView: React.FC<{
   store: PhotoStudioStore;
   onStatus: (msg: string) => void;
 }> = ({ store, onStatus }) => {
   const { state, connection } = store;
-  const isNativeConnected = state.settings.runtimeMode === 'native' && connection.status === 'connected';
 
   return (
     <div className="p-4 space-y-4 overflow-y-auto h-full">
@@ -145,20 +143,12 @@ export const OperationsCenterView: React.FC<{
                   <button
                     className="ps-btn !py-1 !text-[11px]"
                     onClick={async () => {
-                      if (isNativeConnected) {
-                        try {
-                          const client = new PhotoStudioApiClient({
-                            baseUrl: state.settings.controllerUrl,
-                            deviceId: store.credentials.deviceId,
-                            authToken: store.credentials.authToken,
-                          });
-                          await client.sendWorkerWol(w.deviceId);
-                        } catch (err) {
-                          onStatus(err instanceof Error ? err.message : `Failed Wake-on-LAN for ${w.name}`);
-                          return;
-                        }
-                      }
-                      onStatus(`Queued Wake-on-LAN packet to ${w.name} (${w.macAddress})`);
+                      const res = await store.sendWorkerWol(w.deviceId);
+                      onStatus(
+                        res.ok
+                          ? `Queued Wake-on-LAN packet to ${w.name} (${res.macAddress || w.macAddress})`
+                          : res.error || `Failed Wake-on-LAN for ${w.name}`
+                      );
                     }}
                   >
                     <Power size={12} /> Wake-on-LAN
@@ -219,9 +209,15 @@ export const OperationsCenterView: React.FC<{
                   <button
                     className="ps-btn !py-1 !text-[11px]"
                     disabled={dev.status === 'revoked'}
-                    onClick={() => {
-                      store.triggerMobileSync(dev.deviceId);
-                      onStatus(`Triggered delta sync for ${dev.name}`);
+                    onClick={async () => {
+                      const res = await store.triggerMobileSync(dev.deviceId);
+                      if (res.ok) {
+                        onStatus(
+                          `Checked delta sync for ${dev.name}: ${res.enabledRulesCount ?? 0} active rule(s), ${res.downloadCandidates ?? 0} candidate(s)`
+                        );
+                      } else {
+                        onStatus(res.error || `Failed sync diff for ${dev.name}`);
+                      }
                     }}
                   >
                     <RefreshCw size={12} /> Sync

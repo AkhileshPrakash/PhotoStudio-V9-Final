@@ -258,6 +258,70 @@ export interface PendingFaceReview {
   date?: string;
 }
 
+export interface PersonGroupMember {
+  id?: number;
+  group_id: string;
+  member_type: 'person' | 'album';
+  member_name: string;
+  is_private?: number | boolean;
+  added_at?: string;
+}
+
+export interface PersonGroup {
+  id?: number;
+  group_id: string;
+  name: string;
+  cover_media_path?: string | null;
+  person_ids?: number[];
+  sub_album_count?: number;
+  members: PersonGroupMember[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface MobileSyncRule {
+  rule_id: string;
+  device_id: string;
+  phone_folder: string;
+  pc_dest_folder: string;
+  sync_mode: 'phone_to_pc' | 'pc_to_phone' | 'two_way_additive' | 'upload_only' | 'download_only' | 'two_way';
+  enabled: boolean;
+  exclude_private?: boolean;
+  last_sync_at?: string | null;
+}
+
+export interface SystemDiagnosticsReport {
+  ok: boolean;
+  controllerVersion: string;
+  aiModelVersion: string;
+  pythonVersion: string;
+  sqliteVersion: string;
+  operatingMode: string;
+  safePreviewMode: boolean;
+  externalMediaReadOnly: boolean;
+  driveMounted: boolean;
+  database: {
+    path: string;
+    journalMode: string;
+    integrityOk: boolean;
+    mediaCount: number;
+    peopleCount: number;
+  };
+  models: {
+    yunetPresent: boolean;
+    yunetPath: string;
+    sfacePresent: boolean;
+    sfacePath: string;
+  };
+  tools: {
+    ffmpeg: boolean;
+    ffprobe: boolean;
+  };
+  hwaccels: string[];
+  onlineTmHost: string;
+  autoMergePolicy: string;
+}
+
 export type TaskStatus =
   | 'Running'
   | 'Preparing'

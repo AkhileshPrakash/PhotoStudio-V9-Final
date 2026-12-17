@@ -324,6 +324,13 @@ export const PeopleView: React.FC<
   const [sortBy, setSortBy] = useState<'media_desc' | 'pending_desc' | 'name_asc' | 'refs_desc'>('media_desc');
   const [detailTab, setDetailTab] = useState<'all' | 'photos' | 'videos' | 'refs' | 'pending'>('all');
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
+  const [activeGroupId, setActiveGroupId] = useState<string>('');
+  const [showGroupsPanel, setShowGroupsPanel] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+  const [editGroupName, setEditGroupName] = useState('');
+  const [memberAddTarget, setMemberAddTarget] = useState<string>('');
+  const [memberAddType, setMemberAddType] = useState<'person' | 'album'>('person');
 
   const isNativeMode = store.state.settings.runtimeMode === 'native' && store.connection.status === 'connected';
   const apiClient = useMemo(
@@ -519,7 +526,20 @@ export const PeopleView: React.FC<
     return list;
   }, [store.state.people, searchQuery, sortBy, mediaByPath, pendingByPerson]);
 
-  const displayedPeople = isNativeMode && summaryRows ? summaryRows : fallbackPeopleList;
+  const basePeopleList = isNativeMode && summaryRows ? summaryRows : fallbackPeopleList;
+  const activeGroup = store.state.peopleGroups.find((g) => g.group_id === activeGroupId) || null;
+  const displayedPeople = useMemo(() => {
+    if (!activeGroup) return basePeopleList;
+    const memberPersonNames = new Set(
+      (activeGroup.members || [])
+        .filter((m) => m.member_type === 'person')
+        .map((m) => m.member_name.toLowerCase())
+    );
+    const memberPersonIds = new Set(activeGroup.person_ids || []);
+    return basePeopleList.filter(
+      (p) => memberPersonNames.has(p.name.toLowerCase()) || memberPersonIds.has(p.personId)
+    );
+  }, [basePeopleList, activeGroup]);
 
   if (selectedPerson) {
     const fallbackPersonMedia = selectedPerson.mediaPaths
@@ -1079,6 +1099,225 @@ export const PeopleView: React.FC<
             </button>
           </form>
         </div>
+      </div>
+
+      {/* People Groups Organization Bar (Non-destructive grouping folder; never merges profiles) */}
+      <div className="ps-card p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[12px] font-bold flex items-center gap-1.5 mr-1" style={{ color: 'var(--text-secondary)' }}>
+              <Users size={14} style={{ color: 'var(--accent-ink)' }} />
+              Groups ({store.state.peopleGroups.length}):
+            </span>
+            <button
+              type="button"
+              className={!activeGroupId ? 'ps-pill-active px-2.5 py-1 rounded-full text-[11.5px] font-semibold' : 'ps-btn !py-1 !text-[11.5px]'}
+              onClick={() => setActiveGroupId('')}
+            >
+              All People
+            </button>
+            {store.state.peopleGroups.map((grp) => (
+              <button
+                key={grp.group_id}
+                type="button"
+                className={activeGroupId === grp.group_id ? 'ps-pill-active px-2.5 py-1 rounded-full text-[11.5px] font-semibold' : 'ps-btn !py-1 !text-[11.5px]'}
+                onClick={() => setActiveGroupId((prev) => (prev === grp.group_id ? '' : grp.group_id))}
+              >
+                {grp.name} ({grp.members?.length ?? grp.person_ids?.length ?? 0})
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="ps-btn !py-1 !text-[11.5px]"
+            onClick={() => setShowGroupsPanel((v) => !v)}
+          >
+            {showGroupsPanel ? 'Hide Group Manager' : 'Manage Groups'}
+          </button>
+        </div>
+
+        {(showGroupsPanel || activeGroup) && (
+          <div className="pt-2.5 border-t space-y-3" style={{ borderColor: 'var(--border)' }}>
+            {showGroupsPanel && (
+              <form
+                className="flex flex-wrap items-center gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const res = await store.createPersonGroup(newGroupName);
+                  if (res.ok) {
+                    onStatus(`Created People group "${newGroupName.trim()}"`);
+                    setNewGroupName('');
+                  } else {
+                    onStatus(res.error || 'Failed to create group');
+                  }
+                }}
+              >
+                <input
+                  className="ps-input w-56 !py-1 !text-[12px]"
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="New People Group (e.g. Family)…"
+                  disabled={Boolean(store.connection.safePreviewMode)}
+                />
+                <button
+                  type="submit"
+                  className="ps-btn-primary !py-1 !text-[12px]"
+                  disabled={Boolean(store.connection.safePreviewMode) || !newGroupName.trim()}
+                >
+                  <Plus size={13} /> Create Group
+                </button>
+                <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  Grouping organizes profiles and sub-albums without merging identities or media.
+                </span>
+              </form>
+            )}
+
+            {activeGroup && (
+              <div className="p-3 rounded-xl border space-y-2.5" style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border)' }}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {editingGroupId === activeGroup.group_id ? (
+                    <form
+                      className="flex items-center gap-1.5"
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const res = await store.renamePersonGroup(activeGroup.group_id, editGroupName);
+                        if (res.ok) {
+                          setEditingGroupId(null);
+                          onStatus(`Renamed group to "${editGroupName.trim()}"`);
+                        } else {
+                          onStatus(res.error || 'Rename group failed');
+                        }
+                      }}
+                    >
+                      <input
+                        className="ps-input !py-1 w-44 text-[12px]"
+                        value={editGroupName}
+                        onChange={(e) => setEditGroupName(e.target.value)}
+                        autoFocus
+                      />
+                      <button type="submit" className="ps-btn-primary !py-1 !text-[11.5px]"><Check size={12} /> Save</button>
+                      <button type="button" className="ps-btn !py-1 !text-[11.5px]" onClick={() => setEditingGroupId(null)}><X size={12} /></button>
+                    </form>
+                  ) : (
+                    <div className="font-bold text-[13px] flex items-center gap-2">
+                      <span>{activeGroup.name}</span>
+                      <span className="text-[11px] font-normal" style={{ color: 'var(--text-muted)' }}>
+                        {activeGroup.members.length} member(s)
+                      </span>
+                    </div>
+                  )}
+
+                  {!store.connection.safePreviewMode && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        className="ps-btn !py-1 !text-[11px]"
+                        onClick={() => {
+                          setEditingGroupId(activeGroup.group_id);
+                          setEditGroupName(activeGroup.name);
+                        }}
+                      >
+                        <Pencil size={12} /> Rename
+                      </button>
+                      <button
+                        type="button"
+                        className="ps-btn-danger !py-1 !text-[11px]"
+                        title="Dissolve only this group folder; keeps all People profiles, albums, and media intact"
+                        onClick={async () => {
+                          const gName = activeGroup.name;
+                          const res = await store.ungroupPersonGroup(activeGroup.group_id);
+                          if (res.ok) {
+                            setActiveGroupId('');
+                            onStatus(`Ungrouped "${gName}" — all profiles and media remain preserved`);
+                          } else {
+                            onStatus(res.error || 'Failed to ungroup');
+                          }
+                        }}
+                      >
+                        <FolderMinus size={12} /> Safe Ungroup
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {activeGroup.members.length === 0 ? (
+                    <span className="text-[11.5px]" style={{ color: 'var(--text-muted)' }}>No members in this group yet.</span>
+                  ) : (
+                    activeGroup.members.map((m) => (
+                      <span
+                        key={`${m.member_type}:${m.member_name}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] border"
+                        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-surface)' }}
+                      >
+                        <span className="text-[10px] uppercase" style={{ color: 'var(--text-muted)' }}>{m.member_type}</span>
+                        <span>{m.member_name}</span>
+                        {!store.connection.safePreviewMode && (
+                          <button
+                            type="button"
+                            className="cursor-pointer hover:opacity-80"
+                            title={`Remove ${m.member_name} from group (profile preserved)`}
+                            onClick={async () => {
+                              const res = await store.removePersonGroupMember(activeGroup.group_id, m.member_name, m.member_type);
+                              onStatus(res.ok ? `Removed ${m.member_name} from ${activeGroup.name}` : res.error || 'Remove failed');
+                            }}
+                          >
+                            <UserMinus size={11} />
+                          </button>
+                        )}
+                      </span>
+                    ))
+                  )}
+                </div>
+
+                {!store.connection.safePreviewMode && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <ThemedSelect
+                      ariaLabel="Group member type"
+                      value={memberAddType}
+                      onChange={(v) => {
+                        setMemberAddType(v as 'person' | 'album');
+                        setMemberAddTarget('');
+                      }}
+                      options={[
+                        { value: 'person', label: 'Person Profile' },
+                        { value: 'album', label: 'Sub-Album' },
+                      ]}
+                    />
+                    <ThemedSelect
+                      ariaLabel="Select member to add"
+                      value={memberAddTarget}
+                      onChange={(v) => setMemberAddTarget(v)}
+                      options={[
+                        { value: '', label: memberAddType === 'person' ? 'Pick a person…' : 'Pick an album…' },
+                        ...(memberAddType === 'person'
+                          ? store.state.people.map((p) => ({ value: p.name, label: p.name }))
+                          : store.state.albums.map((a) => ({ value: a.name, label: a.name }))),
+                      ]}
+                    />
+                    <button
+                      type="button"
+                      className="ps-btn-primary !py-1 !text-[11.5px]"
+                      disabled={!memberAddTarget}
+                      onClick={async () => {
+                        if (!memberAddTarget) return;
+                        const res = await store.addPersonGroupMember(activeGroup.group_id, memberAddTarget, memberAddType);
+                        if (res.ok) {
+                          onStatus(`Added ${memberAddTarget} to group "${activeGroup.name}"`);
+                          setMemberAddTarget('');
+                        } else {
+                          onStatus(res.error || 'Failed to add member');
+                        }
+                      }}
+                    >
+                      <Plus size={12} /> Add Member
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {summaryLoading && !summaryRows ? (

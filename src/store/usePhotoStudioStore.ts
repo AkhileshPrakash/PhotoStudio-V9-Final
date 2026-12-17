@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   MediaItem,
   Album,
   PersonProfile,
+  PersonGroup,
   PendingFaceReview,
   AITask,
   ConnectedWorker,
@@ -38,6 +39,7 @@ export interface PersistedState {
   media: MediaItem[];
   albums: Album[];
   people: PersonProfile[];
+  peopleGroups: PersonGroup[];
   pendingReviews: PendingFaceReview[];
   tasks: AITask[];
   workers: ConnectedWorker[];
@@ -847,10 +849,25 @@ export function buildInitialState(): PersistedState {
     },
   ];
 
+  const peopleGroups: PersonGroup[] = [
+    {
+      id: 1,
+      group_id: 'grp_demo_studio',
+      name: 'Studio Team',
+      person_ids: [1, 2],
+      sub_album_count: 0,
+      members: [
+        { group_id: 'grp_demo_studio', member_type: 'person', member_name: 'Aarav' },
+        { group_id: 'grp_demo_studio', member_type: 'person', member_name: 'Maya' },
+      ],
+    },
+  ];
+
   return {
     media,
     albums,
     people,
+    peopleGroups,
     pendingReviews,
     tasks,
     workers,
@@ -963,6 +980,7 @@ export function loadState(): PersistedState {
           media: [],
           albums: [],
           people: [],
+          peopleGroups: [],
           pendingReviews: [],
           tasks: [],
           workers: [],
@@ -985,6 +1003,7 @@ export function loadState(): PersistedState {
     return {
       ...defaults,
       ...parsed,
+      peopleGroups: Array.isArray(parsed.peopleGroups) ? parsed.peopleGroups : defaults.peopleGroups,
       modules: mergedModules,
       dashboardCards: mergedCards,
       settings: {
@@ -1164,6 +1183,7 @@ export function usePhotoStudioStore() {
 
       const hydratedAlbums = Array.isArray(snap.albums) ? (snap.albums as Album[]) : [];
       const hydratedPeople = Array.isArray(snap.people) ? (snap.people as PersonProfile[]) : [];
+      const hydratedGroups = Array.isArray(snap.peopleGroups) ? (snap.peopleGroups as PersonGroup[]) : [];
       const hydratedReviews = Array.isArray(snap.pendingReviews)
         ? (snap.pendingReviews as PendingFaceReview[])
         : [];
@@ -1203,6 +1223,7 @@ export function usePhotoStudioStore() {
         media: hydratedMedia,
         albums: hydratedAlbums,
         people: hydratedPeople,
+        peopleGroups: hydratedGroups,
         pendingReviews: hydratedReviews,
         tasks: hydratedTasks,
         workers: hydratedWorkers,
@@ -1567,6 +1588,27 @@ export function usePhotoStudioStore() {
       // Transient poll errors are tolerated cleanly
     }
   }, [isNativeConnected, getClient]);
+
+  const activeTaskCount = state.tasks.filter(
+    (t) => t.status === 'Running' || t.status === 'Queued' || t.status === 'Preparing' || t.status === 'Cooling Break'
+  ).length;
+  const prevActiveTaskCountRef = useRef(0);
+
+  useEffect(() => {
+    if (!isNativeConnected) {
+      prevActiveTaskCountRef.current = 0;
+      return;
+    }
+    if (prevActiveTaskCountRef.current > 0 && activeTaskCount === 0) {
+      void probeBackend();
+    }
+    prevActiveTaskCountRef.current = activeTaskCount;
+    if (activeTaskCount === 0) return;
+    const timer = window.setInterval(() => {
+      void refreshTasks();
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [isNativeConnected, activeTaskCount, refreshTasks, probeBackend]);
 
   const toggleFav = useCallback(async (path: string) => {
     if (isNativeConnected) {
@@ -1949,6 +1991,157 @@ export function usePhotoStudioStore() {
     [isNativeConnected, getClient]
   );
 
+  const createPersonGroup = useCallback(
+    async (name: string, personNames: string[] = []): Promise<{ ok: boolean; error?: string }> => {
+      const trimmed = name.trim();
+      if (!trimmed) return { ok: false, error: 'Group name is required' };
+      if (isNativeConnected) {
+        if (connection.safePreviewMode) {
+          return { ok: false, error: 'Mode A: Enable Functional Test Mode to create People Groups.' };
+        }
+        try {
+          const personIds = state.people
+            .filter((p) => personNames.includes(p.name))
+            .map((p) => p.personId);
+          const res = await getClient().managePeopleGroup({
+            action: 'create',
+            name: trimmed,
+            personIds,
+          });
+          setState((s) => ({ ...s, peopleGroups: res.groups as unknown as PersonGroup[] }));
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : 'Failed to create group' };
+        }
+      }
+      setState((s) => {
+        if (s.peopleGroups.some((g) => g.name.toLowerCase() === trimmed.toLowerCase())) return s;
+        const gid = `grp_${Date.now()}`;
+        const members = personNames.map((pname) => ({
+          group_id: gid,
+          member_type: 'person' as const,
+          member_name: pname,
+        }));
+        const personIds = s.people.filter((p) => personNames.includes(p.name)).map((p) => p.personId);
+        return {
+          ...s,
+          peopleGroups: [
+            ...s.peopleGroups,
+            { id: s.peopleGroups.length + 1, group_id: gid, name: trimmed, person_ids: personIds, sub_album_count: 0, members },
+          ],
+        };
+      });
+      return { ok: true };
+    },
+    [isNativeConnected, connection.safePreviewMode, getClient, state.people]
+  );
+
+  const renamePersonGroup = useCallback(
+    async (groupId: string, newName: string): Promise<{ ok: boolean; error?: string }> => {
+      const trimmed = newName.trim();
+      if (!trimmed) return { ok: false, error: 'New group name is required' };
+      if (isNativeConnected) {
+        if (connection.safePreviewMode) {
+          return { ok: false, error: 'Mode A: Enable Functional Test Mode to rename People Groups.' };
+        }
+        try {
+          const res = await getClient().managePeopleGroup({ action: 'rename', groupId, newName: trimmed });
+          setState((s) => ({ ...s, peopleGroups: res.groups as unknown as PersonGroup[] }));
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : 'Failed to rename group' };
+        }
+      }
+      setState((s) => ({
+        ...s,
+        peopleGroups: s.peopleGroups.map((g) => (g.group_id === groupId ? { ...g, name: trimmed } : g)),
+      }));
+      return { ok: true };
+    },
+    [isNativeConnected, connection.safePreviewMode, getClient]
+  );
+
+  const addPersonGroupMember = useCallback(
+    async (groupId: string, memberName: string, memberType: 'person' | 'album' = 'person'): Promise<{ ok: boolean; error?: string }> => {
+      if (isNativeConnected) {
+        if (connection.safePreviewMode) {
+          return { ok: false, error: 'Mode A: Enable Functional Test Mode to edit group membership.' };
+        }
+        try {
+          const res = await getClient().managePeopleGroup({ action: 'add_member', groupId, memberType, memberName });
+          setState((s) => ({ ...s, peopleGroups: res.groups as unknown as PersonGroup[] }));
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : 'Failed to add group member' };
+        }
+      }
+      setState((s) => ({
+        ...s,
+        peopleGroups: s.peopleGroups.map((g) => {
+          if (g.group_id !== groupId) return g;
+          if (g.members.some((m) => m.member_type === memberType && m.member_name === memberName)) return g;
+          return {
+            ...g,
+            members: [...g.members, { group_id: groupId, member_type: memberType, member_name: memberName }],
+          };
+        }),
+      }));
+      return { ok: true };
+    },
+    [isNativeConnected, connection.safePreviewMode, getClient]
+  );
+
+  const removePersonGroupMember = useCallback(
+    async (groupId: string, memberName: string, memberType: 'person' | 'album' = 'person'): Promise<{ ok: boolean; error?: string }> => {
+      if (isNativeConnected) {
+        if (connection.safePreviewMode) {
+          return { ok: false, error: 'Mode A: Enable Functional Test Mode to edit group membership.' };
+        }
+        try {
+          const res = await getClient().managePeopleGroup({ action: 'remove_member', groupId, memberType, memberName });
+          setState((s) => ({ ...s, peopleGroups: res.groups as unknown as PersonGroup[] }));
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : 'Failed to remove group member' };
+        }
+      }
+      setState((s) => ({
+        ...s,
+        peopleGroups: s.peopleGroups.map((g) =>
+          g.group_id === groupId
+            ? { ...g, members: g.members.filter((m) => !(m.member_type === memberType && m.member_name === memberName)) }
+            : g
+        ),
+      }));
+      return { ok: true };
+    },
+    [isNativeConnected, connection.safePreviewMode, getClient]
+  );
+
+  const ungroupPersonGroup = useCallback(
+    async (groupId: string): Promise<{ ok: boolean; error?: string }> => {
+      // Safe ungroup: dissolves only the grouping folder; never deletes people, albums, or media.
+      if (isNativeConnected) {
+        if (connection.safePreviewMode) {
+          return { ok: false, error: 'Mode A: Enable Functional Test Mode to ungroup People Groups.' };
+        }
+        try {
+          const res = await getClient().managePeopleGroup({ action: 'ungroup', groupId });
+          setState((s) => ({ ...s, peopleGroups: res.groups as unknown as PersonGroup[] }));
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : 'Failed to ungroup' };
+        }
+      }
+      setState((s) => ({
+        ...s,
+        peopleGroups: s.peopleGroups.filter((g) => g.group_id !== groupId),
+      }));
+      return { ok: true };
+    },
+    [isNativeConnected, connection.safePreviewMode, getClient]
+  );
+
   const resolvePendingReview = useCallback(
     async (
       reviewId: number,
@@ -2226,28 +2419,75 @@ export function usePhotoStudioStore() {
     [isNativeConnected, connection.safePreviewMode, getClient]
   );
 
-  const triggerMobileSync = useCallback((deviceId: string) => {
-    const now = new Date().toISOString().slice(0, 19);
-    setState((s) => ({
-      ...s,
-      mobileDevices: s.mobileDevices.map((d) =>
-        d.deviceId === deviceId
-          ? { ...d, lastSyncAt: now, syncedCount: d.syncedCount + d.pendingUpload, pendingUpload: 0 }
-          : d
-      ),
-      auditLogs: [
-        {
-          id: `aud-${Date.now()}`,
-          ts: now,
-          actor: deviceId,
-          action: 'mobile_sync_diff',
-          target: '/api/mobile/v1/sync/diff',
-          ip: 'LAN-TLS',
-        },
-        ...s.auditLogs,
-      ],
-    }));
-  }, []);
+  const sendWorkerWol = useCallback(
+    async (deviceId: string): Promise<{ ok: boolean; macAddress?: string; error?: string }> => {
+      if (isNativeConnected) {
+        try {
+          const res = await getClient().manageWorker({ action: 'wol', deviceId });
+          return { ok: Boolean(res.ok), macAddress: res.macAddress };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : 'Wake-on-LAN failed' };
+        }
+      }
+      return { ok: true };
+    },
+    [isNativeConnected, getClient]
+  );
+
+  const triggerMobileSync = useCallback(
+    async (deviceId: string): Promise<{ ok: boolean; downloadCandidates?: number; enabledRulesCount?: number; error?: string }> => {
+      if (isNativeConnected) {
+        try {
+          const res = await getClient().manageMobileSync({ action: 'trigger_diff', deviceId });
+          const checkedAt = String(res.checkedAt || new Date().toISOString().slice(0, 19));
+          const dlCount = Number(res.downloadCandidates || 0);
+          const enCount = Number(res.enabledRulesCount || 0);
+          setState((s) => ({
+            ...s,
+            mobileDevices: s.mobileDevices.map((d) =>
+              d.deviceId === deviceId ? { ...d, lastSyncAt: checkedAt, pendingUpload: dlCount } : d
+            ),
+            auditLogs: [
+              {
+                id: `aud-${Date.now()}`,
+                ts: checkedAt,
+                actor: deviceId,
+                action: 'mobile_sync_diff',
+                target: `/api/desktop/v1/mobile/sync (${enCount} rules, ${dlCount} candidates)`,
+                ip: '127.0.0.1',
+              },
+              ...s.auditLogs,
+            ],
+          }));
+          return { ok: true, downloadCandidates: dlCount, enabledRulesCount: enCount };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : 'Mobile sync check failed' };
+        }
+      }
+      const now = new Date().toISOString().slice(0, 19);
+      setState((s) => ({
+        ...s,
+        mobileDevices: s.mobileDevices.map((d) =>
+          d.deviceId === deviceId
+            ? { ...d, lastSyncAt: now, syncedCount: d.syncedCount + d.pendingUpload, pendingUpload: 0 }
+            : d
+        ),
+        auditLogs: [
+          {
+            id: `aud-${Date.now()}`,
+            ts: now,
+            actor: deviceId,
+            action: 'mobile_sync_diff',
+            target: '/api/mobile/v1/sync/diff',
+            ip: 'LAN-TLS',
+          },
+          ...s.auditLogs,
+        ],
+      }));
+      return { ok: true, downloadCandidates: 0, enabledRulesCount: 0 };
+    },
+    [isNativeConnected, getClient]
+  );
 
   const revokeMobileDevice = useCallback(
     async (deviceId: string): Promise<{ ok: boolean; error?: string }> => {
@@ -2718,6 +2958,11 @@ export function usePhotoStudioStore() {
     addPersonFaceRef,
     removePersonFaceRef,
     verifyPersonProfile,
+    createPersonGroup,
+    renamePersonGroup,
+    addPersonGroupMember,
+    removePersonGroupMember,
+    ungroupPersonGroup,
     resolvePendingReview,
     bulkResolvePendingReviews,
     undoReviewAudit,
@@ -2727,6 +2972,7 @@ export function usePhotoStudioStore() {
     updateTaskStatus,
     runTaskStep,
     approveWorker,
+    sendWorkerWol,
     triggerMobileSync,
     revokeMobileDevice,
     recoverMediaItem,

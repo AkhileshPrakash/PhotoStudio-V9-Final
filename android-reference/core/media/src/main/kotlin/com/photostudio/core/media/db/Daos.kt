@@ -317,6 +317,9 @@ interface SyncRuleDao {
     @Query("SELECT * FROM sync_rules ORDER BY folderPath ASC")
     fun observeAll(): Flow<List<SyncRuleEntity>>
 
+    @Query("SELECT * FROM sync_rules ORDER BY folderPath ASC")
+    suspend fun getAll(): List<SyncRuleEntity>
+
     @Query("SELECT * FROM sync_rules WHERE enabled = 1")
     suspend fun getEnabled(): List<SyncRuleEntity>
 
