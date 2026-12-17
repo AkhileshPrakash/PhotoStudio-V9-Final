@@ -110,11 +110,28 @@ def _android_scoped_sync_downloads(device_id: str, manifest: List[Dict[str, Any]
         if not phone_folder or not _android_rule_allows_path(rule, phone_folder + "/item", download=True):
             continue
         diff = compute_sync_diff(device_id, "pc_to_phone", str(rule.get("pc_dest_folder", "")), manifest)
+        pc_dest_norm = _normalize_sync_rel_path(str(rule.get("pc_dest_folder", "")))
+        pc_dest_matches_phone = bool(
+            pc_dest_norm
+            and (
+                pc_dest_norm.casefold() == phone_folder.casefold()
+                or pc_dest_norm.casefold().endswith("/" + phone_folder.casefold())
+            )
+        )
         for item in diff.get("to_download", []):
-            rel = str(item.get("rel_path", "")).lstrip("/")
-            scoped_rel = rel if rel.casefold().startswith(phone_folder.casefold() + "/") else f"{phone_folder}/{rel}"
-            if _android_rule_allows_path(rule, scoped_rel, download=True):
-                candidates[str(item["path"])] = {**item, "rel_path": scoped_rel}
+            rel = _normalize_sync_rel_path(str(item.get("rel_path", "")))
+            if not rel:
+                continue
+            # Validate the original source path against the authorized rule before destination mapping.
+            if _android_rule_allows_path(rule, rel, download=True):
+                scoped_rel = rel
+            elif pc_dest_matches_phone and "/" not in rel:
+                scoped_rel = f"{phone_folder}/{rel}"
+                if not _android_rule_allows_path(rule, scoped_rel, download=True):
+                    continue
+            else:
+                continue
+            candidates[str(item["path"])] = {**item, "rel_path": scoped_rel}
     if not candidates:
         return []
     out = []

@@ -44,6 +44,7 @@ person_references/
 *.keystore
 .env
 .env.*
+!.env.example
 secrets.*
 *credentials*.json
 !*.example.*

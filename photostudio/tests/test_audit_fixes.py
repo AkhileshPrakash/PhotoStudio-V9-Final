@@ -63,7 +63,8 @@ def test_bug_001_v2p_output_thumbnail(isolated_env, monkeypatch):
     assert db_bridge.get_thumbnail_cached_or_generate(mid_bad, max_dim=256) is None
 
 
-def test_bug_003_004_005_mobile_endpoints(isolated_env):
+def test_bug_003_004_005_mobile_endpoints(isolated_env, monkeypatch):
+    monkeypatch.setenv("PHOTOSTUDIO_SAFE_PREVIEW_MODE", "0")
     from photostudio.core.database import get_db
     from photostudio.services.controller_server import ControllerServer
     from photostudio.services.mobile_sync_service import (

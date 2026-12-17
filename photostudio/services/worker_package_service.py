@@ -204,47 +204,47 @@ def build_worker_packages() -> Dict[str, Any]:
 
 
 def build_windows_setup_exe() -> Optional[Path]:
-    """Compile standalone Windows x64 GUI installer PhotoStudioWorkerSetup.exe using NSIS."""
-    if not shutil.which("makensis"):
-        return None
+    """Generate PhotoStudioWorkerSetup.nsi and compile PhotoStudioWorkerSetup.exe if NSIS is available."""
     PACKAGES_OUT_DIR.mkdir(parents=True, exist_ok=True)
     _, pub_path = _ensure_ed25519_keys()
+    has_makensis = bool(shutil.which("makensis"))
     stage = PACKAGES_OUT_DIR / "_nsis_stage"
-    if stage.exists():
-        shutil.rmtree(stage)
-    (stage / "models").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(WORKER_SRC_DIR / "worker.py", stage / "worker.py")
-    if (WORKER_SRC_DIR / "diagnostic.py").is_file():
-        shutil.copy2(WORKER_SRC_DIR / "diagnostic.py", stage / "diagnostic.py")
-    shutil.copy2(pub_path, stage / "worker_ed25519_public.pem")
-    if YUNET_MODEL_PATH.is_file():
-        shutil.copy2(YUNET_MODEL_PATH, stage / "models" / YUNET_MODEL_PATH.name)
-    if SFACE_MODEL_PATH.is_file():
-        shutil.copy2(SFACE_MODEL_PATH, stage / "models" / SFACE_MODEL_PATH.name)
+    if has_makensis:
+        if stage.exists():
+            shutil.rmtree(stage)
+        (stage / "models").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(WORKER_SRC_DIR / "worker.py", stage / "worker.py")
+        if (WORKER_SRC_DIR / "diagnostic.py").is_file():
+            shutil.copy2(WORKER_SRC_DIR / "diagnostic.py", stage / "diagnostic.py")
+        shutil.copy2(pub_path, stage / "worker_ed25519_public.pem")
+        if YUNET_MODEL_PATH.is_file():
+            shutil.copy2(YUNET_MODEL_PATH, stage / "models" / YUNET_MODEL_PATH.name)
+        if SFACE_MODEL_PATH.is_file():
+            shutil.copy2(SFACE_MODEL_PATH, stage / "models" / SFACE_MODEL_PATH.name)
 
-    bootstrap_bat = (
-        "@echo off\r\nsetlocal EnableDelayedExpansion\r\n"
-        "set INST=%~dp0\r\n"
-        "where python >nul 2>nul\r\n"
-        "if errorlevel 1 (\r\n"
-        "  echo Python 3.10+ not found.\r\n"
-        "  set /p INST_PY=Install Python 3.12 via winget now? [Y/N]: \r\n"
-        "  if /I \"!INST_PY!\"==\"Y\" winget install -e --id Python.Python.3.12\r\n"
-        ")\r\n"
-        "if not exist \"%INST%venv\" python -m venv \"%INST%venv\"\r\n"
-        "\"%INST%venv\\Scripts\\python.exe\" -m pip install --upgrade pip\r\n"
-        "\"%INST%venv\\Scripts\\python.exe\" -m pip install opencv-python numpy psutil cryptography\r\n"
-        "start \"\" \"%INST%venv\\Scripts\\pythonw.exe\" \"%INST%worker.py\"\r\n"
-    )
-    (stage / "PhotoStudioWorker_Bootstrap.bat").write_text(bootstrap_bat)
-    (stage / "LaunchWorker.bat").write_text(
-        "@echo off\r\n"
-        "if exist \"%~dp0venv\\Scripts\\pythonw.exe\" (\r\n"
-        "  start \"\" \"%~dp0venv\\Scripts\\pythonw.exe\" \"%~dp0worker.py\" %*\r\n"
-        ") else (\r\n"
-        "  call \"%~dp0PhotoStudioWorker_Bootstrap.bat\"\r\n"
-        ")\r\n"
-    )
+        bootstrap_bat = (
+            "@echo off\r\nsetlocal EnableDelayedExpansion\r\n"
+            "set INST=%~dp0\r\n"
+            "where python >nul 2>nul\r\n"
+            "if errorlevel 1 (\r\n"
+            "  echo Python 3.10+ not found.\r\n"
+            "  set /p INST_PY=Install Python 3.12 via winget now? [Y/N]: \r\n"
+            "  if /I \"!INST_PY!\"==\"Y\" winget install -e --id Python.Python.3.12\r\n"
+            ")\r\n"
+            "if not exist \"%INST%venv\" python -m venv \"%INST%venv\"\r\n"
+            "\"%INST%venv\\Scripts\\python.exe\" -m pip install --upgrade pip\r\n"
+            "\"%INST%venv\\Scripts\\python.exe\" -m pip install opencv-python numpy psutil cryptography\r\n"
+            "start \"\" \"%INST%venv\\Scripts\\pythonw.exe\" \"%INST%worker.py\"\r\n"
+        )
+        (stage / "PhotoStudioWorker_Bootstrap.bat").write_text(bootstrap_bat)
+        (stage / "LaunchWorker.bat").write_text(
+            "@echo off\r\n"
+            "if exist \"%~dp0venv\\Scripts\\pythonw.exe\" (\r\n"
+            "  start \"\" \"%~dp0venv\\Scripts\\pythonw.exe\" \"%~dp0worker.py\" %*\r\n"
+            ") else (\r\n"
+            "  call \"%~dp0PhotoStudioWorker_Bootstrap.bat\"\r\n"
+            ")\r\n"
+        )
 
     yunet_nsis_line = (
         f'File "_nsis_stage\\\\models\\\\{YUNET_MODEL_PATH.name}"'
@@ -296,6 +296,8 @@ SectionEnd
 """
     nsi_path = PACKAGES_OUT_DIR / "PhotoStudioWorkerSetup.nsi"
     nsi_path.write_text(nsi)
+    if not has_makensis:
+        return None
     r = subprocess.run(["makensis", "-V2", "PhotoStudioWorkerSetup.nsi"], cwd=str(PACKAGES_OUT_DIR), capture_output=True, text=True, timeout=120)
     shutil.rmtree(stage, ignore_errors=True)
     if r.returncode != 0 or not out_exe.is_file():

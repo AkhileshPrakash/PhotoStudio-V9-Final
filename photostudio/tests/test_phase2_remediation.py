@@ -103,6 +103,6 @@ def test_qa028_online_tm_create_task_persists_scope_policy_and_device(tmp_path, 
 
 def test_qa017_worker_gui_pause_does_not_report_connected_when_disconnected():
     # Verify source logic no longer blindly sets 'Connected & Running' in do_pause / do_connect
-    worker_src = Path("/mnt/data/Projects/PhotoStudio-V9-Completion/photostudio_worker/worker.py").read_text(encoding="utf-8")
+    worker_src = (Path(__file__).resolve().parents[2] / "photostudio_worker" / "worker.py").read_text(encoding="utf-8")
     assert 'status_var.set("Paused" if client._paused else "Connected & Running")' not in worker_src
     assert 'status_var.set("Connected & Running")' not in worker_src
