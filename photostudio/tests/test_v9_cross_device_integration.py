@@ -188,7 +188,7 @@ class CrossDeviceIntegrationTests(unittest.TestCase):
 
         mat = encode_qr_matrix(pair_bundle["qr_json"])
         sz = len(mat)
-        q = 4
+        q = 8
         img = np.full(((sz + 2 * q) * 6, (sz + 2 * q) * 6), 255, dtype=np.uint8)
         for r in range(sz):
             for c in range(sz):
