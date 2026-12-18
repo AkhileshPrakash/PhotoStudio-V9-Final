@@ -1,0 +1,18 @@
+# PhotoStudio R8 keep rules (AGP 9 optimization block)
+
+# Kotlinx Serialization
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.photostudio.**$$serializer { *; }
+-keepclassmembers class com.photostudio.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.photostudio.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}

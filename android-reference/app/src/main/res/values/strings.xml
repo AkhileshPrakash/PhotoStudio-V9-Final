@@ -1,0 +1,180 @@
+<resources>
+    <string name="app_name">PhotoStudio</string>
+
+    <!-- Navigation sections -->
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_albums">Albums</string>
+    <string name="nav_people">People</string>
+    <string name="nav_folders">Folders</string>
+    <string name="nav_pc_controller">PC Controller</string>
+    <string name="nav_sync">Sync</string>
+    <string name="nav_more">More</string>
+
+    <!-- Library scope -->
+    <string name="library_phone">Phone</string>
+    <string name="library_pc">PC</string>
+
+    <!-- Profiles & Diagnostics -->
+    <string name="profile_isolated">Isolated / Secure Folder</string>
+
+    <string name="diagnostics_title">Foundation Diagnostics</string>
+    <string name="diagnostics_run_probes">Run Connection Diagnostics</string>
+
+    <!-- Phase 1/2 Standalone Gallery -->
+    <string name="gallery_permission_title">Access Device Photos &amp; Videos</string>
+    <string name="gallery_permission_body">Grant scoped media permission to browse your timeline, folders, videos, RAW, and GIFs offline.</string>
+    <string name="gallery_grant_permission">Grant Media Access</string>
+    <string name="gallery_partial_access_banner">Limited selection active. You can allow more items or full library access.</string>
+    <string name="gallery_manage_selection">Manage</string>
+    <string name="gallery_search_hint">Search file name or folder</string>
+    <string name="gallery_refresh">Refresh</string>
+    <string name="gallery_trash">Trash</string>
+    <string name="gallery_empty_title">No media items found</string>
+    <string name="gallery_empty_body">Try clearing filters or refreshing your device media catalog.</string>
+    <string name="gallery_today">Today</string>
+    <string name="gallery_yesterday">Yesterday</string>
+    <string name="gallery_select_all">Select All</string>
+
+    <plurals name="grid_columns_label">
+        <item quantity="one">%1$d col</item>
+        <item quantity="other">%1$d cols</item>
+    </plurals>
+    <plurals name="selected_count_format">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="items_count_format">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="trash_retention_label">
+        <item quantity="one">Retention: %1$d day</item>
+        <item quantity="other">Retention: %1$d days</item>
+    </plurals>
+
+    <!-- Filters & Sorting -->
+    <string name="filter_all">All</string>
+    <string name="filter_photos">Photos</string>
+    <string name="filter_videos">Videos</string>
+    <string name="filter_favorites">Favourites</string>
+    <string name="filter_raw">RAW</string>
+    <string name="filter_gifs">GIFs</string>
+
+    <string name="sort_date_desc">Newest First</string>
+    <string name="sort_date_asc">Oldest First</string>
+    <string name="sort_modified_desc">Recently Modified</string>
+    <string name="sort_name_asc">Name (A–Z)</string>
+    <string name="sort_size_desc">Largest First</string>
+
+    <!-- Albums, Hidden Albums & Folders -->
+    <string name="albums_new">New Album</string>
+    <string name="albums_logical_section">Custom Albums</string>
+    <string name="albums_device_section">Device Albums</string>
+    <string name="albums_empty">No custom albums yet. Create one to organize photos across folders.</string>
+    <string name="albums_show_hidden">Show Hidden</string>
+    <string name="albums_hide">Hide Album</string>
+    <string name="albums_unhide">Unhide Album</string>
+    <string name="albums_hidden_badge">Hidden</string>
+    <string name="folders_add_saf">Add Folder (SAF / SD)</string>
+    <string name="folders_saf_section">Linked SAF / SD Card Folders</string>
+    <string name="folders_device_section">Device Storage Folders</string>
+    <string name="folders_backup_now">Backup Folder</string>
+
+    <!-- Storage & Duplicates -->
+    <string name="storage_local_title">Local Storage, Cache &amp; Duplicates</string>
+    <string name="storage_clear_cache">Clear Thumbnail Cache</string>
+    <string name="storage_scan_duplicates">Scan Local Duplicates</string>
+    <string name="storage_refresh">Refresh Storage</string>
+
+    <!-- Viewer & File Operations -->
+    <string name="viewer_favorite">Favourite</string>
+    <string name="viewer_share">Share</string>
+    <string name="viewer_rename">Rename</string>
+    <string name="viewer_copy_move">Copy / Move</string>
+    <string name="viewer_add_to_album">Album</string>
+    <string name="viewer_info">Info</string>
+    <string name="viewer_trash">Trash</string>
+
+    <string name="trash_title">Trash</string>
+    <string name="trash_empty_state">Trash is empty.</string>
+    <string name="trash_restore">Restore</string>
+    <string name="trash_delete_forever">Delete Forever</string>
+    <string name="trash_empty_action">Empty Trash</string>
+    <string name="trash_purge_expired">Purge Expired</string>
+
+    <string name="exif_title">Media Details &amp; EXIF</string>
+    <string name="rename_title">Rename File</string>
+    <string name="rename_hint">File name</string>
+    <string name="copy_move_title">Copy or Move to Folder</string>
+    <string name="copy_move_folder_hint">Target relative path (e.g. Pictures/Favorites)</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_move">Move</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_confirm">Confirm</string>
+    <string name="dialog_create">Create</string>
+    <string name="album_name_hint">Album name</string>
+
+    <!-- PC Connection & Browsing (Phase 3/4) -->
+    <string name="pc_scope_requires_pairing">Pair with your PhotoStudio Ubuntu controller in PC Controller to browse remote folders, albums, thumbnails, and video streams.</string>
+    <string name="pc_go_to_pairing">Open PC Controller</string>
+    <string name="pc_download_original">Download Original</string>
+    <string name="pc_scan_lan">Scan LAN (UDP 8766)</string>
+    <string name="pc_scanning_lan">Scanning LAN…</string>
+    <string name="pc_scan_qr">Scan QR Code</string>
+    <string name="pc_pair_button">Pair Controller</string>
+    <string name="pc_reconnect">Reconnect</string>
+    <string name="pc_disconnect">Disconnect</string>
+    <string name="pc_renew_token">Rotate Token</string>
+    <string name="pc_unpair">Unpair</string>
+    <string name="pc_auto_reconnect">Auto-reconnect on Wi-Fi launch</string>
+    <string name="pc_mock_mode_title">Developer Mock Mode (Fixtures Only)</string>
+    <string name="pc_mock_mode_body">Uses static contract fixtures (mock-only). Not a live Ubuntu controller connection.</string>
+    <string name="pc_mock_mode_enable">Enable Mock Preview</string>
+    <string name="pc_capabilities_title">Controller Capabilities (V7.0.0)</string>
+    <string name="pc_capability_planned_album_items">Adding/removing individual items inside PC albums from mobile is planned on the desktop controller (Create &amp; Rename albums are live).</string>
+    <string name="pc_wifi_connected">Wi-Fi / LAN Ready (Unmetered)</string>
+    <string name="pc_wifi_warning">Connect to local Wi-Fi. Cellular data is blocked for bulk LAN sync &amp; downloads.</string>
+    <string name="pc_host_label">Host / LAN IP</string>
+    <string name="pc_port_label">Port</string>
+    <string name="pc_code_label">Pairing Code (MOB-XXXXXX)</string>
+    <string name="pc_cert_pin_label">TLS SHA-256 Fingerprint (64 hex chars)</string>
+    <string name="pc_qr_title">Pair PhotoStudio Controller</string>
+    <string name="pc_qr_camera_permission">Grant Camera permission to scan the desktop QR code, or paste the QR JSON below.</string>
+    <string name="pc_qr_paste_hint">Paste QR JSON payload</string>
+    <string name="pc_qr_pair_json">Pair with JSON</string>
+    <string name="pc_load_more">Load More</string>
+    <string name="pc_rename_album">Rename Album</string>
+    <string name="online_tm_title">Online Task Manager (Tailscale / Port 8770)</string>
+
+    <!-- Phase 4-13: Sync, Vault, Widget, Tile, Map, PDF, Smart Albums & Self-Updater -->
+    <string name="widget_description">Quick library status and one-tap LAN sync trigger</string>
+    <string name="tile_backup_label">PhotoStudio Sync</string>
+    <string name="notif_channel_sync_name">Background Sync</string>
+    <string name="notif_channel_sync_desc">Shows progress while syncing photos with PhotoStudio PC over LAN</string>
+    <string name="notif_channel_updates_name">App Updates</string>
+    <string name="notif_channel_updates_desc">Notifications for verified PhotoStudio signed APK updates</string>
+    <string name="sync_notification_running">Syncing library with PhotoStudio PC…</string>
+    <string name="sync_requires_pairing">Pair with your PhotoStudio PC controller first to sync, browse relays, and configure folder rules.</string>
+    <string name="sync_charging_only">Charging Only Backup</string>
+    <string name="sync_charging_only_desc">Only run periodic auto-backup while connected to power</string>
+
+    <string name="vault_nav_label">Private Vault</string>
+    <string name="map_nav_label">Photo Locations Map</string>
+    <string name="pdf_nav_label">Open PDF Document</string>
+    <string name="updates_nav_label">Signed Self-Updater</string>
+    <string name="viewer_edit">Edit</string>
+    <string name="viewer_lock_vault">Vault</string>
+    <string name="viewer_slideshow">Slideshow</string>
+    <string name="viewer_upload_pc">Backup</string>
+    <string name="viewer_compare">Compare</string>
+    <string name="viewer_cast">Cast / DLNA</string>
+
+    <string name="smart_albums_title">Smart Albums</string>
+    <string name="smart_recent_30">Recent 30 Days</string>
+    <string name="smart_screenshots">Screenshots</string>
+    <string name="smart_camera_videos">Videos</string>
+    <string name="smart_favorites">Favourites</string>
+    <string name="smart_raw">RAW &amp; Pro</string>
+    <string name="smart_gifs">Animated GIFs</string>
+    <string name="smart_downloads">Downloads</string>
+</resources>

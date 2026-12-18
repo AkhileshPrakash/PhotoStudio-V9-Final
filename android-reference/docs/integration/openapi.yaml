@@ -1,0 +1,362 @@
+openapi: 3.0.3
+info:
+  title: PhotoStudio Mobile Controller API
+  version: 1.1.1-ps7.0.0
+  description: >-
+    Verified PhotoStudio V7.0.0 LAN HTTPS API contract (56 verified paths under /api/mobile/v1)
+    plus clearly marked proposed future extensions.
+servers:
+  - url: https://{host}:{port}/api/mobile/v1
+    description: Local Ubuntu Desktop Controller (TLSv1.2/1.3, 64-char SHA-256 pinned)
+    variables:
+      host:
+        default: 192.168.1.5
+      port:
+        default: "8765"
+
+components:
+  securitySchemes:
+    MobileDeviceId:
+      type: apiKey
+      in: header
+      name: X-PhotoStudio-Mobile-Device
+    MobileAuthToken:
+      type: apiKey
+      in: header
+      name: X-PhotoStudio-Mobile-Token
+    PrivateAuthGate:
+      type: apiKey
+      in: header
+      name: X-PhotoStudio-Private-Auth
+    PrivateSessionToken:
+      type: apiKey
+      in: header
+      name: X-PhotoStudio-Private-Session
+
+security:
+  - MobileDeviceId: []
+    MobileAuthToken: []
+
+paths:
+  # --- Verified V7.0.0 Endpoints (56 paths) ---
+  /health:
+    get:
+      security: []
+      summary: Unauthenticated controller health probe
+      responses:
+        "200": { description: Health status JSON }
+  /openapi.json:
+    get:
+      security: []
+      summary: Live OpenAPI 3.0 contract document
+      responses:
+        "200": { description: OpenAPI JSON }
+  /pair:
+    post:
+      security: []
+      summary: Pair mobile installation with single-use MOB-XXXXXX code
+      responses:
+        "200": { description: PairResponse with device_id, auth_token, approval_status }
+        "400": { description: Invalid or expired pairing code }
+  /capabilities:
+    get:
+      summary: Negotiate controller features and capabilities
+      responses:
+        "200": { description: CapabilitiesResponse }
+  /auth/renew:
+    post:
+      summary: Rotate active mobile auth token
+      responses:
+        "200": { description: TokenRenewResponse }
+  /auth/revoke:
+    post:
+      summary: Revoke mobile device token and unpair
+      responses:
+        "200": { description: AuthRevokeResponse }
+  /info:
+    get:
+      summary: Controller version, hostname, and library totals
+      responses:
+        "200": { description: ControllerInfoResponse }
+  /library:
+    get:
+      summary: Paginated remote media library
+      responses:
+        "200": { description: RemoteLibraryPage }
+  /favourites:
+    get:
+      summary: Paginated remote favourite media
+      responses:
+        "200": { description: RemoteLibraryPage }
+  /search:
+    get:
+      summary: Search remote media library (?q=&limit=&offset=)
+      responses:
+        "200": { description: RemoteLibraryPage }
+  /media/{id}:
+    get:
+      summary: Remote media item detail and EXIF metadata
+      responses:
+        "200": { description: RemoteMediaDetailResponse }
+  /thumbnails/{id}:
+    get:
+      summary: Remote thumbnail image bytes
+      responses:
+        "200": { description: JPEG/WebP thumbnail }
+  /media/stream/{id}:
+    get:
+      summary: HTTP Range video/media streaming
+      responses:
+        "206": { description: Partial media stream }
+  /media/download:
+    get:
+      summary: Resumable original media download (?id=)
+      responses:
+        "200": { description: Original file bytes }
+        "206": { description: Resumed partial content }
+  /media/edited:
+    post:
+      summary: Upload non-destructive edited copy (multipart/form-data)
+      responses:
+        "200": { description: EditedMediaUploadResponse }
+  /folders:
+    get:
+      summary: List authorized desktop folders
+      responses:
+        "200": { description: RemoteFoldersResponse }
+  /albums:
+    get:
+      summary: List desktop albums
+      responses:
+        "200": { description: RemoteAlbumsResponse }
+    post:
+      summary: Create or rename a desktop album
+      responses:
+        "200": { description: RemoteAlbumDto }
+  /albums/items:
+    post:
+      summary: Add or remove media items in a desktop album
+      responses:
+        "200": { description: AlbumItemsMutationResponse }
+  /media/move:
+    post:
+      summary: Move remote media items to target folder
+      responses:
+        "200": { description: MediaMoveResponse }
+  /people:
+    get:
+      summary: List recognized People profiles
+      responses:
+        "200": { description: PeopleListResponse }
+  /people/groups:
+    get:
+      summary: List People groups
+      responses:
+        "200": { description: PersonGroupsResponse }
+    post:
+      summary: Create, rename, or mutate People group
+      responses:
+        "200": { description: PersonGroupDto }
+  /people/references:
+    get:
+      summary: List exact face references for ?person_id=
+      responses:
+        "200": { description: PersonReferencesResponse }
+    post:
+      summary: Add, promote, or remove exact face_idx reference
+      responses:
+        "200": { description: PersonReferenceDto }
+  /people/profile/verify:
+    post:
+      summary: Verify and rebuild person profile embedding
+      responses:
+        "200": { description: PersonProfileVerifyResponse }
+  /people/subscriptions:
+    get:
+      summary: List People auto-download subscriptions
+      responses:
+        "200": { description: PersonSubscriptionsResponse }
+    post:
+      summary: Update person subscription preference
+      responses:
+        "200": { description: PersonSubscriptionDto }
+  /reviews/pending:
+    get:
+      summary: List pending face recognition reviews
+      responses:
+        "200": { description: PendingReviewsResponse }
+  /reviews/decide:
+    post:
+      summary: Confirm, reject, or quarantine single review
+      responses:
+        "200": { description: ReviewDecisionResponse }
+  /reviews/bulk:
+    post:
+      summary: Bulk confirm or reject pending reviews
+      responses:
+        "200": { description: BulkReviewResponse }
+  /tasks:
+    get:
+      summary: List desktop AI processing tasks
+      responses:
+        "200": { description: TasksListResponse }
+    post:
+      summary: Create new AI processing task (stage, scan_scope, worker_id)
+      responses:
+        "200": { description: RemoteTaskDto }
+  /tasks/{task_id}/action:
+    post:
+      summary: Pause, resume, cancel, or retry task
+      responses:
+        "200": { description: RemoteTaskDto }
+  /workers:
+    get:
+      summary: List distributed AI worker status and telemetry
+      responses:
+        "200": { description: WorkersListResponse }
+  /workers/wol:
+    post:
+      summary: Send Wake-on-LAN magic packet to worker
+      responses:
+        "200": { description: WolResponse }
+  /uploads/init:
+    post:
+      summary: Initialize resumable upload & SHA-256 dedup check
+      responses:
+        "200": { description: UploadInitResponse }
+  /uploads/chunk:
+    post:
+      summary: Upload binary chunk (?upload_id=&offset>=0)
+      responses:
+        "200": { description: UploadChunkResponse }
+        "400": { description: Negative offset rejected }
+  /uploads/finalize:
+    post:
+      summary: Finalize upload & verify full SHA-256
+      responses:
+        "200": { description: UploadFinalizeResponse }
+  /transfers/preview:
+    post:
+      summary: Preview planned sync transfers
+      responses:
+        "200": { description: TransferPreviewResponse }
+  /transfers/history:
+    get:
+      summary: Fetch remote transfer history
+      responses:
+        "200": { description: TransferHistoryResponse }
+  /transfers/{transfer_id}/cancel:
+    post:
+      summary: Cancel active server transfer
+      responses:
+        "200": { description: TransferCancelResponse }
+  /sync/diff:
+    post:
+      summary: Compute differential sync plan
+      responses:
+        "200": { description: SyncDiffResponse }
+  /sync/changes:
+    get:
+      summary: Incremental change log (?cursor=)
+      responses:
+        "200": { description: SyncChangesResponse }
+  /sync/rules:
+    get:
+      summary: Fetch server sync rules
+      responses:
+        "200": { description: SyncRulesResponse }
+    post:
+      summary: Create or update folder sync rule
+      responses:
+        "200": { description: SyncRuleDto }
+  /relay/pending:
+    get:
+      summary: List pending phone-to-phone relay items
+      responses:
+        "200": { description: RelayPendingResponse }
+  /relay/stage:
+    post:
+      summary: Stage item for target device relay
+      responses:
+        "200": { description: RelayStageResponse }
+  /events/stream:
+    get:
+      summary: Server-Sent Events stream (supports Last-Event-ID)
+      responses:
+        "200": { description: text/event-stream }
+  /events/poll:
+    get:
+      summary: Bounded event polling fallback (?cursor=&limit=)
+      responses:
+        "200": { description: EventsPollResponse }
+  /private/unlock:
+    post:
+      summary: Issue short-TTL private session (requires X-PhotoStudio-Private-Auth=1)
+      responses:
+        "200": { description: PrivateUnlockResponse }
+        "403": { description: Private authorization denied }
+  /private/library:
+    get:
+      summary: Browse PC private vault (requires Private-Auth + Private-Session)
+      responses:
+        "200": { description: RemoteLibraryPage }
+        "403": { description: Double-gate failure }
+  /storage:
+    get:
+      summary: Controller disk usage & free space summary
+      responses:
+        "200": { description: StorageSummaryResponse }
+  /media_health:
+    get:
+      summary: Media library integrity & health diagnostics
+      responses:
+        "200": { description: MediaHealthResponse }
+  /trash:
+    get:
+      summary: List items in desktop trash
+      responses:
+        "200": { description: TrashListResponse }
+  /trash/move:
+    post:
+      summary: Move desktop media items to trash
+      responses:
+        "200": { description: TrashMutationResponse }
+  /trash/restore:
+    post:
+      summary: Restore desktop media items from trash
+      responses:
+        "200": { description: TrashMutationResponse }
+  /diagnostics:
+    get:
+      summary: Desktop controller diagnostics
+      responses:
+        "200": { description: DiagnosticsResponse }
+  /reports/summary:
+    get:
+      summary: Backup and AI processing summary report
+      responses:
+        "200": { description: ReportSummaryResponse }
+  /apk/manifest:
+    get:
+      summary: Signed Android APK release channel manifest
+      responses:
+        "200": { description: ApkManifestResponse }
+  /apk/download/{channel}:
+    get:
+      summary: Download signed APK binary for internal/beta/stable channel
+      responses:
+        "200": { description: application/vnd.android.package-archive }
+  /apk/upload:
+    post:
+      summary: Register signed APK release metadata
+      responses:
+        "200": { description: ApkManifestResponse }
+
+  # --- Proposed Future Extension (Not in frozen 56-path V7.0.0 spec) ---
+  /system/power:
+    post:
+      x-photostudio-status: proposed
+      summary: Opt-in authorized sleep/shutdown request gated by capabilities.system_power_control
+      responses:
+        "200": { description: Power action accepted }
+        "403": { description: Disabled by default on desktop }

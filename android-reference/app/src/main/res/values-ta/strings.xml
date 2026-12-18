@@ -1,0 +1,180 @@
+<resources>
+    <string name="app_name">PhotoStudio</string>
+
+    <!-- Navigation sections -->
+    <string name="nav_gallery">கேலரி</string>
+    <string name="nav_albums">ஆல்பங்கள்</string>
+    <string name="nav_people">நபர்கள்</string>
+    <string name="nav_folders">கோப்புறைகள்</string>
+    <string name="nav_pc_controller">கணினி கட்டுப்பாடு</string>
+    <string name="nav_sync">ஒத்திசைவு</string>
+    <string name="nav_more">மேலும்</string>
+
+    <!-- Library scope -->
+    <string name="library_phone">தொலைபேசி</string>
+    <string name="library_pc">கணினி</string>
+
+    <!-- Profiles & Diagnostics -->
+    <string name="profile_isolated">தனிமைப்படுத்தப்பட்ட / Secure Folder</string>
+
+    <string name="diagnostics_title">அடிப்படை நிலை விவரம்</string>
+    <string name="diagnostics_run_probes">இணைப்பு சோதனை இயக்கு</string>
+
+    <!-- Phase 1/2 Standalone Gallery -->
+    <string name="gallery_permission_title">புகைப்படங்கள் மற்றும் வீடியோ அனுமதி</string>
+    <string name="gallery_permission_body">இணையமின்றி உங்கள் கேலரி, கோப்புறைகள், வீடியோக்கள், RAW மற்றும் GIF கோப்புகளைப் பார்க்க மீடியா அனுமதி வழங்கவும்.</string>
+    <string name="gallery_grant_permission">மீடியா அனுமதி வழங்கவும்</string>
+    <string name="gallery_partial_access_banner">தேர்ந்தெடுத்த கோப்புகள் மட்டும் அனுமதிக்கப்பட்டுள்ளன.</string>
+    <string name="gallery_manage_selection">நிர்வகி</string>
+    <string name="gallery_search_hint">கோப்பு அல்லது கோப்புறை தேடு</string>
+    <string name="gallery_refresh">புதுப்பி</string>
+    <string name="gallery_trash">குப்பைத் தொட்டி</string>
+    <string name="gallery_empty_title">மீடியா எதுவும் கிடைக்கவில்லை</string>
+    <string name="gallery_empty_body">வடிகட்டிகளை நீக்கவும் அல்லது மீடியாவை புதுப்பிக்கவும்.</string>
+    <string name="gallery_today">இன்று</string>
+    <string name="gallery_yesterday">நேற்று</string>
+    <string name="gallery_select_all">அனைத்தையும் தேர்</string>
+
+    <plurals name="grid_columns_label">
+        <item quantity="one">%1$d நெடுவரிசை</item>
+        <item quantity="other">%1$d நெடுவரிசைகள்</item>
+    </plurals>
+    <plurals name="selected_count_format">
+        <item quantity="one">%1$d தேர்வு</item>
+        <item quantity="other">%1$d தேர்வுகள்</item>
+    </plurals>
+    <plurals name="items_count_format">
+        <item quantity="one">%1$d உருப்படி</item>
+        <item quantity="other">%1$d உருப்படிகள்</item>
+    </plurals>
+    <plurals name="trash_retention_label">
+        <item quantity="one">வைத்திருக்கும் காலம்: %1$d நாள்</item>
+        <item quantity="other">வைத்திருக்கும் காலம்: %1$d நாட்கள்</item>
+    </plurals>
+
+    <!-- Filters & Sorting -->
+    <string name="filter_all">அனைத்தும்</string>
+    <string name="filter_photos">புகைப்படங்கள்</string>
+    <string name="filter_videos">வீடியோக்கள்</string>
+    <string name="filter_favorites">பிடித்தவை</string>
+    <string name="filter_raw">RAW</string>
+    <string name="filter_gifs">GIF</string>
+
+    <string name="sort_date_desc">புதியவை முதலில்</string>
+    <string name="sort_date_asc">பழையவை முதலில்</string>
+    <string name="sort_modified_desc">சமீபத்தில் மாற்றியவை</string>
+    <string name="sort_name_asc">பெயர் (A–Z)</string>
+    <string name="sort_size_desc">பெரிய கோப்பு முதலில்</string>
+
+    <!-- Albums, Hidden Albums & Folders -->
+    <string name="albums_new">புதிய ஆல்பம்</string>
+    <string name="albums_logical_section">தனிப்பயன் ஆல்பங்கள்</string>
+    <string name="albums_device_section">சாதன ஆல்பங்கள்</string>
+    <string name="albums_empty">தனிப்பயன் ஆல்பங்கள் இல்லை. புதிய ஆல்பம் உருவாக்கவும்.</string>
+    <string name="albums_show_hidden">மறைக்கப்பட்டவை காட்டு</string>
+    <string name="albums_hide">ஆல்பம் மறை</string>
+    <string name="albums_unhide">ஆல்பம் காட்டு</string>
+    <string name="albums_hidden_badge">மறைக்கப்பட்டது</string>
+    <string name="folders_add_saf">கோப்புறை சேர் (SAF / SD)</string>
+    <string name="folders_saf_section">இணைக்கப்பட்ட SAF / SD கோப்புறைகள்</string>
+    <string name="folders_device_section">சாதன சேமிப்பக கோப்புறைகள்</string>
+    <string name="folders_backup_now">கோப்புறை காப்பு</string>
+
+    <!-- Storage & Duplicates -->
+    <string name="storage_local_title">சேமிப்பகம், தற்காலிக சேமிப்பு &amp; நகல்கள்</string>
+    <string name="storage_clear_cache">படத் தற்காலிக சேமிப்பை அழி</string>
+    <string name="storage_scan_duplicates">நகல் கோப்புகளைத் தேடு</string>
+    <string name="storage_refresh">சேமிப்பகம் புதுப்பி</string>
+
+    <!-- Viewer & File Operations -->
+    <string name="viewer_favorite">பிடித்தது</string>
+    <string name="viewer_share">பகிர்</string>
+    <string name="viewer_rename">பெயர் மாற்று</string>
+    <string name="viewer_copy_move">நகல் / நகர்த்து</string>
+    <string name="viewer_add_to_album">ஆல்பம்</string>
+    <string name="viewer_info">விவரம்</string>
+    <string name="viewer_trash">நீக்கு</string>
+
+    <string name="trash_title">குப்பைத் தொட்டி</string>
+    <string name="trash_empty_state">குப்பைத் தொட்டி காலியாக உள்ளது.</string>
+    <string name="trash_restore">மீட்டெடு</string>
+    <string name="trash_delete_forever">நிரந்தரமாக நீக்கு</string>
+    <string name="trash_empty_action">காலி செய்</string>
+    <string name="trash_purge_expired">காலாவதியானவற்றை நீக்கு</string>
+
+    <string name="exif_title">மீடியா மற்றும் EXIF விவரம்</string>
+    <string name="rename_title">கோப்பு பெயரை மாற்று</string>
+    <string name="rename_hint">கோப்பு பெயர்</string>
+    <string name="copy_move_title">கோப்புறைக்கு நகலெடு / நகர்த்து</string>
+    <string name="copy_move_folder_hint">இலக்கு பாதை (எ.கா. Pictures/Favorites)</string>
+    <string name="action_copy">நகலெடு</string>
+    <string name="action_move">நகர்த்து</string>
+    <string name="dialog_cancel">ரத்து</string>
+    <string name="dialog_confirm">உறுதிப்படுத்து</string>
+    <string name="dialog_create">உருவாக்கு</string>
+    <string name="album_name_hint">ஆல்பம் பெயர்</string>
+
+    <!-- PC Connection & Browsing (Phase 3/4) -->
+    <string name="pc_scope_requires_pairing">கணினி கோப்புறைகள், ஆல்பங்கள் மற்றும் வீடியோக்களைப் பார்க்க PC Controller இல் இணைக்கவும்.</string>
+    <string name="pc_go_to_pairing">கணினி கட்டுப்பாட்டைத் திற</string>
+    <string name="pc_download_original">அசல் கோப்பை பதிவிறக்கு</string>
+    <string name="pc_scan_lan">LAN தேடு (UDP 8766)</string>
+    <string name="pc_scanning_lan">LAN தேடுகிறது…</string>
+    <string name="pc_scan_qr">QR குறியீட்டை ஸ்கேன் செய்</string>
+    <string name="pc_pair_button">கணினியை இணை</string>
+    <string name="pc_reconnect">மீண்டும் இணை</string>
+    <string name="pc_disconnect">துண்டி</string>
+    <string name="pc_renew_token">டோக்கனை புதுப்பி</string>
+    <string name="pc_unpair">இணைப்பை நீக்கு</string>
+    <string name="pc_auto_reconnect">Wi-Fi இல் தானாக மீண்டும் இணை</string>
+    <string name="pc_mock_mode_title">டெவலப்பர் மாதிரி பயன்முறை (Fixtures Only)</string>
+    <string name="pc_mock_mode_body">நிலையான மாதிரித் தரவு மட்டுமே. இது நேரடி கணினி இணைப்பு அல்ல.</string>
+    <string name="pc_mock_mode_enable">மாதிரி முன்னோட்டம்</string>
+    <string name="pc_capabilities_title">கணினி திறன்கள் (V7.0.0)</string>
+    <string name="pc_capability_planned_album_items">கணினி ஆல்பங்களில் தனிப்பட்ட கோப்புகளைச் சேர்ப்பது/நீக்குவது டெஸ்க்டாப்பில் திட்டமிடப்பட்டுள்ளது (உருவாக்கவும் பெயர் மாற்றவும் முடியும்).</string>
+    <string name="pc_wifi_connected">Wi-Fi / LAN தயார்</string>
+    <string name="pc_wifi_warning">உள்ளூர் Wi-Fi உடன் இணைக்கவும். மொபைல் டேட்டாவில் பதிவிறக்கம் தடுக்கப்படும்.</string>
+    <string name="pc_host_label">கணினி IP முகவரி</string>
+    <string name="pc_port_label">போர்ட்</string>
+    <string name="pc_code_label">இணைப்பு குறியீடு (MOB-XXXXXX)</string>
+    <string name="pc_cert_pin_label">TLS SHA-256 கைரேகை (64 hex)</string>
+    <string name="pc_qr_title">PhotoStudio கணினியை இணை</string>
+    <string name="pc_qr_camera_permission">QR குறியீட்டை ஸ்கேன் செய்ய கேமரா அனுமதி வழங்கவும் அல்லது கீழே JSON ஒட்டவும்.</string>
+    <string name="pc_qr_paste_hint">QR JSON உரையை ஒட்டவும்</string>
+    <string name="pc_qr_pair_json">JSON மூலம் இணை</string>
+    <string name="pc_load_more">மேலும் ஏற்று</string>
+    <string name="pc_rename_album">ஆல்பம் பெயர் மாற்று</string>
+    <string name="online_tm_title">ஆன்லைன் பணி மேலாளர் (Tailscale / போர்ட் 8770)</string>
+
+    <!-- Phase 4-13: Sync, Vault, Widget, Tile, Map, PDF, Smart Albums & Self-Updater -->
+    <string name="widget_description">விரைவு நூலக நிலை மற்றும் ஒரே தட்டலில் LAN ஒத்திசைவு</string>
+    <string name="tile_backup_label">PhotoStudio ஒத்திசைவு</string>
+    <string name="notif_channel_sync_name">பின்னணி ஒத்திசைவு</string>
+    <string name="notif_channel_sync_desc">LAN வழியாக கணினியுடன் புகைப்படங்களை ஒத்திசைக்கும் நிலையைக் காட்டுகிறது</string>
+    <string name="notif_channel_updates_name">செயலி புதுப்பிப்புகள்</string>
+    <string name="notif_channel_updates_desc">சரிபார்க்கப்பட்ட PhotoStudio கையொப்பமிட்ட APK புதுப்பிப்பு அறிவிப்புகள்</string>
+    <string name="sync_notification_running">PhotoStudio கணினியுடன் ஒத்திசைக்கிறது…</string>
+    <string name="sync_requires_pairing">ஒத்திசைக்கவும் கோப்புறை விதிகளை அமைக்கவும் முதலில் PhotoStudio கணினியை இணைக்கவும்.</string>
+    <string name="sync_charging_only">சார்ஜிங் போது மட்டும் காப்பு</string>
+    <string name="sync_charging_only_desc">மின்சாரம் இணைக்கப்பட்டிருக்கும் போது மட்டும் தானியங்கி காப்பை இயக்கு</string>
+
+    <string name="vault_nav_label">தனிப்பட்ட பெட்டகம்</string>
+    <string name="map_nav_label">புகைப்பட இடங்கள் வரைபடம்</string>
+    <string name="pdf_nav_label">PDF ஆவணத்தைத் திற</string>
+    <string name="updates_nav_label">கையொப்பமிட்ட புதுப்பிப்பி</string>
+    <string name="viewer_edit">திருத்து</string>
+    <string name="viewer_lock_vault">பெட்டகம்</string>
+    <string name="viewer_slideshow">ஸ்லைடுஷோ</string>
+    <string name="viewer_upload_pc">காப்பு</string>
+    <string name="viewer_compare">ஒப்பிடு</string>
+    <string name="viewer_cast">Cast / DLNA</string>
+
+    <string name="smart_albums_title">ஸ்மார்ட் ஆல்பங்கள்</string>
+    <string name="smart_recent_30">கடந்த 30 நாட்கள்</string>
+    <string name="smart_screenshots">திரைப்பிடிப்புகள்</string>
+    <string name="smart_camera_videos">வீடியோக்கள்</string>
+    <string name="smart_favorites">பிடித்தவை</string>
+    <string name="smart_raw">RAW கோப்புகள்</string>
+    <string name="smart_gifs">அனிமேஷன் GIFகள்</string>
+    <string name="smart_downloads">பதிவிறக்கங்கள்</string>
+</resources>

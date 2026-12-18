@@ -1,0 +1,803 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PhotoStudio Local Mobile Integration API",
+    "version": "1.2.0-ps7.0.0",
+    "description": "Backward-compatible PhotoStudio Mobile contract (all 56 v1.1.1-ps7.0.0 base routes preserved + 6 additive /api/mobile/v1/v2p/* Video-to-Picture routes). Authenticated TLS LAN API."
+  },
+  "servers": [
+    {
+      "url": "https://{host}:8765",
+      "description": "Local LAN Controller"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "MobileDeviceId": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-PhotoStudio-Mobile-Device"
+      },
+      "MobileToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-PhotoStudio-Mobile-Token"
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "api_version"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "mock": {
+            "type": "boolean"
+          },
+          "api_version": {
+            "type": "string"
+          },
+          "controller_version": {
+            "type": "string"
+          }
+        }
+      },
+      "CapabilitiesResponse": {
+        "type": "object",
+        "properties": {
+          "api_version": {
+            "type": "string"
+          },
+          "controller_version": {
+            "type": "string"
+          },
+          "contract_version": {
+            "type": "string"
+          },
+          "features": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "planned_features": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "PairRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "device_name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "device_name": {
+            "type": "string"
+          },
+          "device_model": {
+            "type": "string"
+          },
+          "os_version": {
+            "type": "string"
+          },
+          "installation_id": {
+            "type": "string"
+          },
+          "installation_type": {
+            "type": "string"
+          },
+          "apk_version": {
+            "type": "string"
+          }
+        }
+      },
+      "PairResponse": {
+        "type": "object",
+        "required": [
+          "device_id",
+          "auth_token",
+          "approval_status"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string"
+          },
+          "auth_token": {
+            "type": "string"
+          },
+          "backup_dest_dir": {
+            "type": "string"
+          },
+          "approval_status": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "controller_version": {
+            "type": "string"
+          },
+          "api_version": {
+            "type": "string"
+          },
+          "installation_type": {
+            "type": "string"
+          }
+        }
+      },
+      "RemoteMediaItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          }
+        }
+      },
+      "RemoteLibraryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RemoteMediaItem"
+            }
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "AlbumItemsMutationRequest": {
+        "type": "object",
+        "required": [
+          "album_id",
+          "action",
+          "media_ids"
+        ],
+        "properties": {
+          "album_id": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "add",
+              "remove"
+            ]
+          },
+          "media_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "AlbumItemsMutationResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "album_id": {
+            "type": "integer"
+          },
+          "item_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "MediaMoveRequest": {
+        "type": "object",
+        "required": [
+          "media_ids",
+          "target_folder"
+        ],
+        "properties": {
+          "media_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "target_folder": {
+            "type": "string"
+          }
+        }
+      },
+      "UploadInitRequest": {
+        "type": "object",
+        "required": [
+          "filename",
+          "relative_path",
+          "total_size",
+          "sha256"
+        ],
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "relative_path": {
+            "type": "string"
+          },
+          "total_size": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        }
+      },
+      "UploadInitResponse": {
+        "type": "object",
+        "required": [
+          "upload_id"
+        ],
+        "properties": {
+          "upload_id": {
+            "type": "string"
+          },
+          "deduplicated": {
+            "type": "boolean"
+          },
+          "received_bytes": {
+            "type": "integer"
+          },
+          "chunk_size": {
+            "type": "integer"
+          }
+        }
+      },
+      "PendingReviewDto": {
+        "type": "object",
+        "required": [
+          "review_id",
+          "person_id",
+          "media_id"
+        ],
+        "properties": {
+          "review_id": {
+            "type": "integer"
+          },
+          "person_id": {
+            "type": "integer"
+          },
+          "person_name": {
+            "type": "string"
+          },
+          "media_id": {
+            "type": "integer"
+          },
+          "face_idx": {
+            "type": "integer"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "RemoteTaskDto": {
+        "type": "object",
+        "required": [
+          "task_id",
+          "stage",
+          "state"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "worker_id": {
+            "type": "string"
+          },
+          "total_files": {
+            "type": "integer"
+          },
+          "processed_files": {
+            "type": "integer"
+          },
+          "failed_files": {
+            "type": "integer"
+          }
+        }
+      },
+      "ApkManifestResponse": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "package_name": {
+            "type": "string"
+          },
+          "channels": {
+            "type": "object"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "V2pInspectRequest": {
+        "type": "object",
+        "properties": {
+          "media_id": {
+            "type": "integer"
+          },
+          "video_path": {
+            "type": "string"
+          }
+        }
+      },
+      "V2pExtractRequest": {
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "properties": {
+          "media_id": {
+            "type": "integer"
+          },
+          "video_path": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "async": {
+            "type": "boolean"
+          },
+          "output_format": {
+            "type": "string"
+          },
+          "quality": {
+            "type": "integer"
+          },
+          "interval_sec": {
+            "type": "number"
+          },
+          "every_nth_frame": {
+            "type": "integer"
+          },
+          "fixed_count": {
+            "type": "integer"
+          },
+          "start_sec": {
+            "type": "number"
+          },
+          "end_sec": {
+            "type": "number"
+          },
+          "timestamps_sec": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "V2pTaskDto": {
+        "type": "object",
+        "required": [
+          "task_id",
+          "state",
+          "mode"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string"
+          },
+          "media_id": {
+            "type": "integer"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "number"
+          },
+          "extracted_count": {
+            "type": "integer"
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "MobileDeviceId": [],
+      "MobileToken": []
+    }
+  ],
+  "paths": {
+    "/api/mobile/v1/health": {
+      "get": {
+        "summary": "Mobile API health",
+        "security": []
+      }
+    },
+    "/api/mobile/v1/openapi.json": {
+      "get": {
+        "summary": "OpenAPI 3.0 JSON spec",
+        "security": []
+      }
+    },
+    "/api/mobile/v1/pair": {
+      "post": {
+        "summary": "Pair phone installation (Normal or Secure Folder) with single-use code",
+        "security": []
+      }
+    },
+    "/api/mobile/v1/capabilities": {
+      "get": {
+        "summary": "Controller capabilities & API version"
+      }
+    },
+    "/api/mobile/v1/auth/renew": {
+      "post": {
+        "summary": "Rotate persistent mobile auth token"
+      }
+    },
+    "/api/mobile/v1/auth/revoke": {
+      "post": {
+        "summary": "Revoke current mobile session"
+      }
+    },
+    "/api/mobile/v1/info": {
+      "get": {
+        "summary": "Controller & storage availability info"
+      }
+    },
+    "/api/mobile/v1/library": {
+      "get": {
+        "summary": "Browse non-private library media (paginated)"
+      }
+    },
+    "/api/mobile/v1/favourites": {
+      "get": {
+        "summary": "List favourite non-private media"
+      }
+    },
+    "/api/mobile/v1/search": {
+      "get": {
+        "summary": "Search non-private media by path/date"
+      }
+    },
+    "/api/mobile/v1/media/{id}": {
+      "get": {
+        "summary": "Get media metadata by stable ID"
+      }
+    },
+    "/api/mobile/v1/thumbnails/{id}": {
+      "get": {
+        "summary": "Fetch photo or video JPEG thumbnail by ID"
+      }
+    },
+    "/api/mobile/v1/media/stream/{id}": {
+      "get": {
+        "summary": "HTTP Range video/photo streaming by ID"
+      }
+    },
+    "/api/mobile/v1/media/download": {
+      "get": {
+        "summary": "Range-capable original media download"
+      }
+    },
+    "/api/mobile/v1/media/edited": {
+      "post": {
+        "summary": "Upload edited copy without overwriting original"
+      }
+    },
+    "/api/mobile/v1/folders": {
+      "get": {
+        "summary": "List library folders"
+      }
+    },
+    "/api/mobile/v1/albums": {
+      "get": {
+        "summary": "List logical albums"
+      },
+      "post": {
+        "summary": "Create or rename album"
+      }
+    },
+    "/api/mobile/v1/albums/items": {
+      "post": {
+        "summary": "Add or remove media in logical album (originals preserved)"
+      }
+    },
+    "/api/mobile/v1/media/move": {
+      "post": {
+        "summary": "Safely move authorized media between folders"
+      }
+    },
+    "/api/mobile/v1/people": {
+      "get": {
+        "summary": "List people & optional person groups"
+      }
+    },
+    "/api/mobile/v1/people/groups": {
+      "get": {
+        "summary": "List person groups"
+      },
+      "post": {
+        "summary": "Create/rename/manage person groups & sub-albums"
+      }
+    },
+    "/api/mobile/v1/people/references": {
+      "get": {
+        "summary": "List person AI references"
+      },
+      "post": {
+        "summary": "Add exact face_idx or quarantine/remove reference"
+      }
+    },
+    "/api/mobile/v1/people/profile/verify": {
+      "post": {
+        "summary": "Audit, quarantine & rebuild person AI profile"
+      }
+    },
+    "/api/mobile/v1/people/subscriptions": {
+      "get": {
+        "summary": "List per-person auto-download subscriptions"
+      },
+      "post": {
+        "summary": "Update person subscription"
+      }
+    },
+    "/api/mobile/v1/reviews/pending": {
+      "get": {
+        "summary": "List pending AI face reviews"
+      }
+    },
+    "/api/mobile/v1/reviews/decide": {
+      "post": {
+        "summary": "Confirm or reject pending AI review"
+      }
+    },
+    "/api/mobile/v1/reviews/bulk": {
+      "post": {
+        "summary": "Bulk reject, confirm, recheck or undo pending reviews"
+      }
+    },
+    "/api/mobile/v1/tasks": {
+      "get": {
+        "summary": "List AI tasks"
+      },
+      "post": {
+        "summary": "Create AI task with scan scope"
+      }
+    },
+    "/api/mobile/v1/tasks/{task_id}/action": {
+      "post": {
+        "summary": "Pause, resume, cancel or retry AI task"
+      }
+    },
+    "/api/mobile/v1/workers": {
+      "get": {
+        "summary": "List connected AI workers"
+      }
+    },
+    "/api/mobile/v1/workers/wol": {
+      "post": {
+        "summary": "Send Wake-on-LAN magic packet to worker"
+      }
+    },
+    "/api/mobile/v1/uploads/init": {
+      "post": {
+        "summary": "Init resumable upload with SHA-256 dedup"
+      }
+    },
+    "/api/mobile/v1/uploads/chunk": {
+      "post": {
+        "summary": "Append upload chunk (bounds-checked)"
+      }
+    },
+    "/api/mobile/v1/uploads/finalize": {
+      "post": {
+        "summary": "Verify SHA-256 & index uploaded media"
+      }
+    },
+    "/api/mobile/v1/transfers/preview": {
+      "post": {
+        "summary": "Preview PC-to-phone transfer"
+      }
+    },
+    "/api/mobile/v1/transfers/history": {
+      "get": {
+        "summary": "List transfer history"
+      }
+    },
+    "/api/mobile/v1/transfers/{transfer_id}/cancel": {
+      "post": {
+        "summary": "Cancel active transfer"
+      }
+    },
+    "/api/mobile/v1/sync/diff": {
+      "post": {
+        "summary": "Compute additive tombstone-aware sync diff"
+      }
+    },
+    "/api/mobile/v1/sync/changes": {
+      "get": {
+        "summary": "Fetch incremental changes since cursor"
+      }
+    },
+    "/api/mobile/v1/sync/rules": {
+      "get": {
+        "summary": "List sync rules"
+      },
+      "post": {
+        "summary": "Create sync rule"
+      }
+    },
+    "/api/mobile/v1/events/stream": {
+      "get": {
+        "summary": "Authenticated SSE live delta event stream (Last-Event-ID)"
+      }
+    },
+    "/api/mobile/v1/events/poll": {
+      "get": {
+        "summary": "Bounded cursor fallback for live events"
+      }
+    },
+    "/api/mobile/v1/private/unlock": {
+      "post": {
+        "summary": "Create short-lived private unlock session (requires PC private_authorized=1 + X-PhotoStudio-Private-Auth: 1)"
+      }
+    },
+    "/api/mobile/v1/private/library": {
+      "get": {
+        "summary": "Browse private library (requires PC private_authorized=1 + X-PhotoStudio-Private-Auth: 1 + X-PhotoStudio-Private-Session)"
+      }
+    },
+    "/api/mobile/v1/diagnostics": {
+      "get": {
+        "summary": "Controller & watchdog diagnostics (admin_controls)"
+      }
+    },
+    "/api/mobile/v1/apk/manifest": {
+      "get": {
+        "summary": "Signed Android APK update manifest & release history"
+      }
+    },
+    "/api/mobile/v1/apk/download/{channel}": {
+      "get": {
+        "summary": "Resumable Range-capable signed APK binary download"
+      }
+    },
+    "/api/mobile/v1/apk/upload": {
+      "post": {
+        "summary": "Register signed APK release (admin_controls)"
+      }
+    },
+    "/api/mobile/v1/media_health": {
+      "get": {
+        "summary": "Media health summary"
+      }
+    },
+    "/api/mobile/v1/storage": {
+      "get": {
+        "summary": "Library storage availability"
+      }
+    },
+    "/api/mobile/v1/trash": {
+      "get": {
+        "summary": "List PC Trash items (manage_albums)"
+      }
+    },
+    "/api/mobile/v1/trash/move": {
+      "post": {
+        "summary": "Move media to PC Trash (non-destructive)"
+      }
+    },
+    "/api/mobile/v1/trash/restore": {
+      "post": {
+        "summary": "Restore media from PC Trash"
+      }
+    },
+    "/api/mobile/v1/relay/pending": {
+      "get": {
+        "summary": "List pending phone-to-phone LAN relay items"
+      }
+    },
+    "/api/mobile/v1/relay/stage": {
+      "post": {
+        "summary": "Stage non-private item for phone-to-phone LAN relay"
+      }
+    },
+    "/api/mobile/v1/reports/summary": {
+      "get": {
+        "summary": "Export library & health summary report"
+      }
+    },
+    "/api/mobile/v1/v2p/inspect": {
+      "post": {
+        "summary": "Inspect non-private PC video metadata & supported Video-to-Picture extraction modes"
+      }
+    },
+    "/api/mobile/v1/v2p/frame_preview": {
+      "post": {
+        "summary": "Extract bounded frame preview JPEG at timestamp without modifying source video"
+      }
+    },
+    "/api/mobile/v1/v2p/extract": {
+      "post": {
+        "summary": "Submit synchronous or background Video-to-Picture extraction job (persisted in Task Manager)"
+      }
+    },
+    "/api/mobile/v1/v2p/tasks": {
+      "get": {
+        "summary": "List persistent mobile Video-to-Picture tasks, progress, and outputs"
+      }
+    },
+    "/api/mobile/v1/v2p/tasks/{task_id}/cancel": {
+      "post": {
+        "summary": "Cancel active Video-to-Picture extraction job"
+      }
+    },
+    "/api/mobile/v1/v2p/download": {
+      "get": {
+        "summary": "Range-capable download of extracted Video-to-Picture output frame (download_media permission)"
+      }
+    }
+  }
+}

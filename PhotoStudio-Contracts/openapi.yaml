@@ -1,0 +1,507 @@
+openapi: 3.0.3
+info:
+  title: PhotoStudio Local Mobile Integration API
+  version: 1.2.0-ps7.0.0
+  description: Backward-compatible Mobile contract (56 v1.1.1-ps7.0.0 base routes + 6 additive /v2p/* routes for Android 9 / API 28+). Authenticated TLS LAN API.
+servers:
+- url: https://{host}:8765
+  description: Local LAN Controller
+  variables:
+    host:
+      default: 192.168.1.5
+      description: PC Controller LAN IP or hostname
+components:
+  securitySchemes:
+    MobileDeviceId:
+      type: apiKey
+      in: header
+      name: X-PhotoStudio-Mobile-Device
+    MobileToken:
+      type: apiKey
+      in: header
+      name: X-PhotoStudio-Mobile-Token
+security:
+- MobileDeviceId: []
+  MobileToken: []
+paths:
+  /api/mobile/v1/health:
+    get:
+      summary: Mobile API health
+      security: []
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/openapi.json:
+    get:
+      summary: OpenAPI 3.0 JSON spec
+      security: []
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/pair:
+    post:
+      summary: Pair phone installation (Normal or Secure Folder) with single-use code
+      security: []
+      responses:
+        '200':
+          description: Successful response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - code
+              - device_name
+              properties:
+                code:
+                  type: string
+                  example: MOB-A1B2C3
+                device_name:
+                  type: string
+                  example: Samsung M51
+                device_model:
+                  type: string
+                  example: SM-M515F
+                os_version:
+                  type: string
+                  example: Android 12
+                installation_id:
+                  type: string
+                installation_type:
+                  type: string
+                  enum:
+                  - normal
+                  - secure_folder
+                apk_version:
+                  type: string
+                  example: 1.0.0
+  /api/mobile/v1/capabilities:
+    get:
+      summary: Controller capabilities & API version
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/auth/renew:
+    post:
+      summary: Rotate persistent mobile auth token
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/auth/revoke:
+    post:
+      summary: Revoke current mobile session
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/info:
+    get:
+      summary: Controller & storage availability info
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/library:
+    get:
+      summary: Browse non-private library media (paginated)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/favourites:
+    get:
+      summary: List favourite non-private media
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/search:
+    get:
+      summary: Search non-private media by path/date
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/media/{id}:
+    get:
+      summary: Get media metadata by stable ID
+      responses:
+        '200':
+          description: Successful response
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  /api/mobile/v1/thumbnails/{id}:
+    get:
+      summary: Fetch photo or video JPEG thumbnail by ID
+      responses:
+        '200':
+          description: Successful response
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  /api/mobile/v1/media/stream/{id}:
+    get:
+      summary: HTTP Range video/photo streaming by ID
+      responses:
+        '200':
+          description: Successful response
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  /api/mobile/v1/media/download:
+    get:
+      summary: Range-capable original media download
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/media/edited:
+    post:
+      summary: Upload edited copy without overwriting original
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/folders:
+    get:
+      summary: List library folders
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/albums:
+    get:
+      summary: List logical albums
+      responses:
+        '200':
+          description: Successful response
+    post:
+      summary: Create or rename album
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/albums/items:
+    post:
+      summary: Add or remove media in logical album (originals preserved)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/media/move:
+    post:
+      summary: Safely move authorized media between folders
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/people:
+    get:
+      summary: List people & optional person groups
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/people/groups:
+    get:
+      summary: List person groups
+      responses:
+        '200':
+          description: Successful response
+    post:
+      summary: Create/rename/manage person groups & sub-albums
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/people/references:
+    get:
+      summary: List person AI references
+      responses:
+        '200':
+          description: Successful response
+    post:
+      summary: Add exact face_idx or quarantine/remove reference
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/people/profile/verify:
+    post:
+      summary: Audit, quarantine & rebuild person AI profile
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/people/subscriptions:
+    get:
+      summary: List per-person auto-download subscriptions
+      responses:
+        '200':
+          description: Successful response
+    post:
+      summary: Update person subscription
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/reviews/pending:
+    get:
+      summary: List pending AI face reviews
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/reviews/decide:
+    post:
+      summary: Confirm or reject pending AI review
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/reviews/bulk:
+    post:
+      summary: Bulk reject, confirm, recheck or undo pending reviews
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/tasks:
+    get:
+      summary: List AI tasks
+      responses:
+        '200':
+          description: Successful response
+    post:
+      summary: Create AI task with scan scope
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/tasks/{task_id}/action:
+    post:
+      summary: Pause, resume, cancel or retry AI task
+      responses:
+        '200':
+          description: Successful response
+    parameters:
+    - name: task_id
+      in: path
+      required: true
+      schema:
+        type: string
+  /api/mobile/v1/workers:
+    get:
+      summary: List connected AI workers
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/workers/wol:
+    post:
+      summary: Send Wake-on-LAN magic packet to worker
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/uploads/init:
+    post:
+      summary: Init resumable upload with SHA-256 dedup
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/uploads/chunk:
+    post:
+      summary: Append upload chunk (bounds-checked)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/uploads/finalize:
+    post:
+      summary: Verify SHA-256 & index uploaded media
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/transfers/preview:
+    post:
+      summary: Preview PC-to-phone transfer
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/transfers/history:
+    get:
+      summary: List transfer history
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/transfers/{transfer_id}/cancel:
+    post:
+      summary: Cancel active transfer
+      responses:
+        '200':
+          description: Successful response
+    parameters:
+    - name: transfer_id
+      in: path
+      required: true
+      schema:
+        type: string
+  /api/mobile/v1/sync/diff:
+    post:
+      summary: Compute additive tombstone-aware sync diff
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/sync/changes:
+    get:
+      summary: Fetch incremental changes since cursor
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/sync/rules:
+    get:
+      summary: List sync rules
+      responses:
+        '200':
+          description: Successful response
+    post:
+      summary: Create sync rule
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/events/stream:
+    get:
+      summary: Authenticated SSE live delta event stream (Last-Event-ID)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/events/poll:
+    get:
+      summary: Bounded cursor fallback for live events
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/private/unlock:
+    post:
+      summary: 'Create short-lived private unlock session (requires PC private_authorized=1
+        + X-PhotoStudio-Private-Auth: 1)'
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/private/library:
+    get:
+      summary: 'Browse private library (requires PC private_authorized=1 + X-PhotoStudio-Private-Auth:
+        1 + X-PhotoStudio-Private-Session)'
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/diagnostics:
+    get:
+      summary: Controller & watchdog diagnostics (admin_controls)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/apk/manifest:
+    get:
+      summary: Signed Android APK update manifest & release history
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/apk/download/{channel}:
+    get:
+      summary: Resumable Range-capable signed APK binary download
+      responses:
+        '200':
+          description: Successful response
+    parameters:
+    - name: channel
+      in: path
+      required: true
+      schema:
+        type: string
+  /api/mobile/v1/apk/upload:
+    post:
+      summary: Register signed APK release (admin_controls)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/media_health:
+    get:
+      summary: Media health summary
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/storage:
+    get:
+      summary: Library storage availability
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/trash:
+    get:
+      summary: List PC Trash items (manage_albums)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/trash/move:
+    post:
+      summary: Move media to PC Trash (non-destructive)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/trash/restore:
+    post:
+      summary: Restore media from PC Trash
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/relay/pending:
+    get:
+      summary: List pending phone-to-phone LAN relay items
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/relay/stage:
+    post:
+      summary: Stage non-private item for phone-to-phone LAN relay
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/reports/summary:
+    get:
+      summary: Export library & health summary report
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/v2p/inspect:
+    post:
+      summary: Inspect non-private PC video metadata & supported Video-to-Picture extraction modes
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/v2p/frame_preview:
+    post:
+      summary: Extract bounded frame preview JPEG at timestamp without modifying source video
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/v2p/extract:
+    post:
+      summary: Submit synchronous or background Video-to-Picture extraction job (persisted in Task Manager)
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/v2p/tasks:
+    get:
+      summary: List persistent mobile Video-to-Picture tasks, progress, and outputs
+      responses:
+        '200':
+          description: Successful response
+  /api/mobile/v1/v2p/tasks/{task_id}/cancel:
+    post:
+      summary: Cancel active Video-to-Picture extraction job
+      responses:
+        '200':
+          description: Successful response
+    parameters:
+    - name: task_id
+      in: path
+      required: true
+      schema:
+        type: string
+  /api/mobile/v1/v2p/download:
+    get:
+      summary: Range-capable download of extracted Video-to-Picture output frame
+      responses:
+        '200':
+          description: Successful response

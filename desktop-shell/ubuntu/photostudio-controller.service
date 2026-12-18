@@ -1,0 +1,30 @@
+[Unit]
+Description=PhotoStudio V9 Controller (Authenticated HTTPS LAN/Tailscale + Loopback Online Task Manager)
+Documentation=file://__REPO_DIR__/NATIVE_BUILD_GUIDE.md
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__REPO_DIR__
+Environment=PYTHONUNBUFFERED=1
+# Authenticated HTTPS API (:8765) + UDP Discovery (:8766) must listen on LAN/Tailscale interfaces
+# so paired Android RC2 phones and Ed25519 Windows workers can connect. Every route requires TLS + device auth.
+Environment=PHOTOSTUDIO_CONTROLLER_HOST=__CONTROLLER_HOST__
+Environment=PHOTOSTUDIO_CONTROLLER_PORT=__CONTROLLER_PORT__
+# Online Task Manager (:8770) stays STRICTLY loopback-only behind private Tailscale Serve.
+Environment=PHOTOSTUDIO_ONLINE_TM_HOST=127.0.0.1
+Environment=PHOTOSTUDIO_ONLINE_TM_PORT=__ONLINE_TM_PORT__
+Environment=PHOTOSTUDIO_DATA_DIR=__DATA_DIR__
+ExecStart=__PYTHON_BIN__ -m photostudio.services.controller_server
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryHigh=1200M
+MemoryMax=2048M
+
+[Install]
+WantedBy=default.target

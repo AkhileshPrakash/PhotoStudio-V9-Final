@@ -1,0 +1,25 @@
+# PhotoStudio V9 — Complete 17-Category Settings Parity Report
+
+## 1. Settings Category Matrix (17 / 17 Categories Implemented & Persisted)
+
+All 17 Android RC2 settings categories plus desktop-specific Performance Profiles and Video-to-Picture extraction defaults are implemented in `/src/components/SettingsWorkspace.tsx` and validated by `validateSettingsPatch` in `/src/store/usePhotoStudioStore.ts`:
+
+| # | Category ID | Title | Implemented Individual Controls & Bounds |
+| :---: | :--- | :--- | :--- |
+| 1 | `appearance` | Appearance & Themes | 12 themes (`midnight_glass` default, `golden_taupe_legacy` optional), 7 accent colors (`lime_pulse` `#C5F568` default), system theme follow toggle, font family (`Plus Jakarta Sans` / `Inter` / `System`), UI scale (`90%–120%`), layout density. |
+| 2 | `modules` | Module Customization | Enable/disable, pin/unpin, reorder, and reset all 24 modules (23 Android RC2 base modules + `Video to Picture`), with core safety locks on `Home`, `Photos`, `Operations Center`, `Trash`, `Private Album`, and `Settings`. |
+| 3 | `visual_effects` | Visual Effects & Performance Profiles | **6 Hardware Performance Profiles** (`Automatic`, `Battery Saver`, `Smooth UI`, `Balanced`, `Maximum Processing`, `Custom`), **all 4 Visual Effects Modes** (`glass_full` 18px, `glass_balanced` 12px, `glass_lightweight` 6px, `opaque_performance` 0px), glass opacity (`55%–100%`), reduced motion toggle, hardware acceleration toggle. |
+| 4 | `dashboard` | Home Bento Dashboard | Show/hide, reorder, and reset all 11 Bento dashboard cards. |
+| 5 | `gallery` | Gallery & Thumbnails | Layout mode (`grid`, `comfortable`, `compact`), thumbnail size (`140px–280px`), thumbnail decode quality (`fast`, `balanced`, `high`), default time scope, sort order, show hidden media, video hover preview, metadata badges. |
+| 6 | `viewer` | Media Viewer & Slideshow | Slideshow interval (`2s–30s`), zoom step (`10%–50%`), EXIF side panel default visibility. |
+| 7 | `photo_editor` | Photo Editor | Non-destructive preserve original toggle, default export format (`PNG`, `JPG`, `WebP`). |
+| 8 | `video_editor` | Video Editor & Video to Picture | Default video export resolution (`Original`, `1080p`, `720p`) + **complete Video to Picture default configuration** (default extraction mode, output format `JPG`/`PNG`/`WebP`/`TIFF`/`BMP`, JPEG/WebP quality, resolution mode, default destination, filename pattern `{video}_{timestamp}_{seq}.{ext}`, smart quality filter toggles, minimum quality threshold, minimum time gap, scene sensitivity, AI face sampling interval, max output count, temporary cache limit MB, hardware decode mode `auto`/`vaapi`/`qsv`/`software`, Windows worker offload policy, review-before-export toggle, and reset to defaults). |
+| 9 | `people_ai` | People & Face AI | YuNet + SFace auto-assign threshold (`0.80–0.98`, default `0.90`), review threshold (`0.60–0.85`, default `0.70`), minimum face quality score, scan scope (`incremental`/`full`), background processing toggle, permanent **`manualOnlyPeopleLock = true`** invariant. |
+| 10 | `task_scheduler` | Task Scheduler & Workers | Max local worker threads (`1–32`, default `4` for i3-10100), CPU limit (`15%–100%`), RAM limit (`512–16384 MB`), default task priority (`1–10`). |
+| 11 | `backup_sync` | Android Backup & Sync | Auto backup toggle, sync direction (`bidirectional`, `phone_to_pc`, `pc_to_phone`), conflict policy (`keep_both`, `prefer_newest`, `manual`), transfer concurrency, Wi-Fi-only sync, backup destination folder. |
+| 12 | `network` | Network, LAN & Tailscale | LAN UDP discovery toggle (`8766`), controller HTTPS URL (`8765`), controller bind host selector (`127.0.0.1` local-only vs `0.0.0.0` LAN/Tailscale for Android & Windows), Online Task Manager loopback port (`127.0.0.1:8770`), Tailscale private-only enforcement. |
+| 13 | `security_vault` | Security & Private Vault | Vault auto-lock timeout (`1–120 min`), private session timeout (`1–120 min`), mask sensitive thumbnails, require PIN/password for vault, redact personal paths in logs. |
+| 14 | `storage_db` | Storage, Paths & Database | Primary media root path, SQLite WAL database path, thumbnail cache directory and size limit (`256–8192 MB`), local ONNX model directory, external drive mounted state simulation & safe Read-Only Degraded Mode protection. |
+| 15 | `settings_sync` | Cross-Device Settings Sync | Opt-in settings sync toggle (disabled by default), selective sync scopes (theme, accent, gallery sort, favourites, album prefs, dashboard, module visibility), conflict strategy (`newest_wins` / `manual`), export/import JSON profile. |
+| 16 | `desktop_integration` | Desktop Shell Integration | Start on login, minimize to system tray, keep controller running in background, desktop notifications, OS media file associations. |
+| 17 | `diagnostics` | Diagnostics, Updates & Reset | Update channel (`stable`/`rc`), runtime mode (`native`/`preview`), log level (`error`/`warn`/`info`/`debug`), reset category or reset all settings with confirmation. |
