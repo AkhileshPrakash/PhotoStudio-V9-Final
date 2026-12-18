@@ -77,7 +77,6 @@ jobs:
 
       - name: Build Frontend
         run: |
-          cd frontend
           npm ci
           npm run build:ubuntu
 
@@ -90,7 +89,7 @@ jobs:
         run: |
           mkdir -p dist/debs build/ctrl_deb/DEBIAN build/ctrl_deb/opt/photostudio-v9-rc3 build/ctrl_deb/usr/share/applications
           cp -a photostudio models desktop-shell build/ctrl_deb/opt/photostudio-v9-rc3/
-          cp -a frontend/dist build/ctrl_deb/opt/photostudio-v9-rc3/dist
+          cp -a dist build/ctrl_deb/opt/photostudio-v9-rc3/dist
           cp desktop-shell/ubuntu/launch-ubuntu.sh build/ctrl_deb/opt/photostudio-v9-rc3/launch-photostudio-v9-rc3.sh
           chmod +x build/ctrl_deb/opt/photostudio-v9-rc3/launch-photostudio-v9-rc3.sh
           cat > build/ctrl_deb/usr/share/applications/photostudio-v9-rc3.desktop <<'EOF'

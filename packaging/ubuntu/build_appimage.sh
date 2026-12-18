@@ -18,7 +18,7 @@ mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/opt/photostudio-v9-rc3" "${APPDIR}/usr/s
 
 cp -a "${REPO_ROOT}/photostudio" "${APPDIR}/opt/photostudio-v9-rc3/"
 cp -a "${REPO_ROOT}/models" "${APPDIR}/opt/photostudio-v9-rc3/"
-cp -a "${REPO_ROOT}/frontend/dist" "${APPDIR}/opt/photostudio-v9-rc3/dist"
+cp -a "${REPO_ROOT}/dist" "${APPDIR}/opt/photostudio-v9-rc3/dist"
 cp -a "${REPO_ROOT}/desktop-shell" "${APPDIR}/opt/photostudio-v9-rc3/"
 
 python3 -m venv --system-site-packages "${APPDIR}/opt/photostudio-v9-rc3/venv"
