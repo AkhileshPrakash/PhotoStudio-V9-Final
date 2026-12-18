@@ -2,6 +2,9 @@ name: PhotoStudio V9 RC3 Native Cross-Platform Builds
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - release/v9-rc3-clean
 
 permissions:
   contents: read
