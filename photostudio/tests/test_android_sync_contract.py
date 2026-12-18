@@ -33,10 +33,10 @@ def test_android_downloads_respect_rule_and_private_trash_boundaries(tmp_path, m
         conn.execute("INSERT INTO private_media(path) VALUES (?)", (paths[1],))
         conn.execute("UPDATE media SET trash_date='2026' WHERE path=?", (paths[2],))
     monkeypatch.setattr(mobile, 'list_mobile_sync_rules', lambda _: [
-        {'enabled': True, 'sync_mode': 'two_way', 'phone_folder': 'allowed', 'pc_dest_folder': 'base'},
+        {'enabled': True, 'sync_mode': 'two_way', 'phone_folder': 'allowed', 'pc_dest_folder': 'base/allowed'},
     ])
     monkeypatch.setattr(mobile, 'compute_sync_diff', lambda *args: {
-        'to_download': [{'path': p, 'rel_path': p.removeprefix('base/'), 'kind': 'photo'} for p in paths],
+        'to_download': [{'path': p, 'rel_path': p.removeprefix('base/allowed/'), 'kind': 'photo'} for p in paths],
     })
     result = _android_scoped_sync_downloads('synthetic', [])
     assert len(result) == 1 and result[0]['path'] == paths[0] and result[0]['id'] > 0
@@ -49,19 +49,19 @@ def test_android_downloads_respect_rule_and_private_trash_boundaries(tmp_path, m
 
     # Disabled rule -> fail closed
     monkeypatch.setattr(mobile, 'list_mobile_sync_rules', lambda _: [
-        {'enabled': False, 'sync_mode': 'two_way', 'phone_folder': 'allowed', 'pc_dest_folder': 'base'},
+        {'enabled': False, 'sync_mode': 'two_way', 'phone_folder': 'allowed', 'pc_dest_folder': 'base/allowed'},
     ])
     assert _android_scoped_sync_downloads('synthetic', []) == []
 
     # upload_only rule -> blocks downloads
     monkeypatch.setattr(mobile, 'list_mobile_sync_rules', lambda _: [
-        {'enabled': True, 'sync_mode': 'upload_only', 'phone_folder': 'allowed', 'pc_dest_folder': 'base'},
+        {'enabled': True, 'sync_mode': 'upload_only', 'phone_folder': 'allowed', 'pc_dest_folder': 'base/allowed'},
     ])
     assert _android_scoped_sync_downloads('synthetic', []) == []
 
     # Path traversal in rel_path -> rejected
     monkeypatch.setattr(mobile, 'list_mobile_sync_rules', lambda _: [
-        {'enabled': True, 'sync_mode': 'two_way', 'phone_folder': 'allowed', 'pc_dest_folder': 'base'},
+        {'enabled': True, 'sync_mode': 'two_way', 'phone_folder': 'allowed', 'pc_dest_folder': 'base/allowed'},
     ])
     monkeypatch.setattr(mobile, 'compute_sync_diff', lambda *args: {
         'to_download': [{'path': paths[0], 'rel_path': 'allowed/../other/b.jpg', 'kind': 'photo'}],

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import base64
+import ctypes
+import gc
 import hashlib
 import http.client
 import json
@@ -312,6 +314,296 @@ def diagnose_connection(host: str, port: int, expected_cert_sha256: str = "") ->
     return out
 
 
+class ResourceLimitExceeded(RuntimeError):
+    """Raised when worker process-tree resource usage exceeds an enforced limit after recovery."""
+
+
+class _ResourceEnforcer:
+    """Cross-platform worker resource enforcement (Windows Job Objects, Linux cgroups v2, or best-effort guard)."""
+
+    def __init__(self) -> None:
+        self._job_handle: Any = None
+        self._win_job_active = False
+        self._last_enforcement: Dict[str, Any] = {
+            "mode": "process_guard_best_effort",
+            "os_enforced": False,
+            "cpu_enforced": False,
+            "ram_enforced": False,
+            "child_containment": False,
+            "label": "Best-Effort Mode (Process Guard)",
+            "details": "OS-level cgroup/job limit not active; using process-tree monitoring and backpressure.",
+        }
+        self._proc = psutil.Process(os.getpid()) if psutil is not None else None
+        if self._proc is not None:
+            try:
+                self._proc.cpu_percent(interval=None)
+            except Exception:
+                pass
+
+    @staticmethod
+    def _linux_cgroup_info() -> Dict[str, Any]:
+        info: Dict[str, Any] = {"in_cgroup_v2": False, "controllers": [], "cpu_max": None, "memory_max": None, "memory_high": None, "path": ""}
+        if not sys.platform.startswith("linux"):
+            return info
+        try:
+            cg_raw = Path("/proc/self/cgroup").read_text(encoding="utf-8")
+            cg_rel = ""
+            for line in cg_raw.splitlines():
+                if line.startswith("0::"):
+                    cg_rel = line[3:].strip()
+                    break
+            if not cg_rel:
+                return info
+            cg_dir = Path("/sys/fs/cgroup") / cg_rel.lstrip("/")
+            info["path"] = str(cg_dir)
+            info["in_cgroup_v2"] = cg_dir.is_dir()
+            ctrl_file = cg_dir / "cgroup.controllers"
+            if ctrl_file.is_file():
+                info["controllers"] = ctrl_file.read_text(encoding="utf-8").split()
+            for key, fname in (("cpu_max", "cpu.max"), ("memory_max", "memory.max"), ("memory_high", "memory.high")):
+                fpath = cg_dir / fname
+                if fpath.is_file():
+                    info[key] = fpath.read_text(encoding="utf-8").strip()
+        except Exception:
+            pass
+        return info
+
+    @staticmethod
+    def systemd_user_available() -> bool:
+        if not sys.platform.startswith("linux"):
+            return False
+        return bool(shutil.which("systemd-run"))
+
+    @classmethod
+    def build_contained_command(cls, cmd: List[str], limits: Dict[str, Any]) -> Tuple[List[str], bool]:
+        """Wrap a Linux child/worker command in a systemd user cgroup v2 scope when available."""
+        if cls.systemd_user_available():
+            cpu_pct = max(15, min(100, int(limits.get("cpu_limit_pct", 65))))
+            ram_mb = max(256, int(limits.get("ram_limit_mb", 1536)))
+            soft_mb = max(128, int(ram_mb * 0.85))
+            wrapped = [
+                "systemd-run",
+                "--user",
+                "--scope",
+                "--quiet",
+                f"-p",
+                f"CPUQuota={cpu_pct}%",
+                f"-p",
+                f"MemoryHigh={soft_mb}M",
+                f"-p",
+                f"MemoryMax={ram_mb}M",
+                "--",
+                *cmd,
+            ]
+            return wrapped, True
+        return list(cmd), False
+
+    def _apply_windows_job_object(self, limits: Dict[str, Any]) -> Dict[str, Any]:
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        if not self._job_handle:
+            handle = kernel32.CreateJobObjectW(None, None)
+            if not handle:
+                raise OSError("CreateJobObjectW failed")
+            cur_proc = kernel32.GetCurrentProcess()
+            if not kernel32.AssignProcessToJobObject(handle, cur_proc):
+                kernel32.CloseHandle(handle)
+                raise OSError("AssignProcessToJobObject failed")
+            self._job_handle = handle
+
+        class _IO_COUNTERS(ctypes.Structure):
+            _fields_ = [
+                ("ReadOperationCount", ctypes.c_uint64),
+                ("WriteOperationCount", ctypes.c_uint64),
+                ("OtherOperationCount", ctypes.c_uint64),
+                ("ReadTransferCount", ctypes.c_uint64),
+                ("WriteTransferCount", ctypes.c_uint64),
+                ("OtherTransferCount", ctypes.c_uint64),
+            ]
+
+        class _JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_ = [
+                ("PerProcessUserTimeLimit", ctypes.c_int64),
+                ("PerJobUserTimeLimit", ctypes.c_int64),
+                ("LimitFlags", ctypes.c_uint32),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", ctypes.c_uint32),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", ctypes.c_uint32),
+                ("SchedulingClass", ctypes.c_uint32),
+            ]
+
+        class _JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
+            _fields_ = [
+                ("BasicLimitInformation", _JOBOBJECT_BASIC_LIMIT_INFORMATION),
+                ("IoInfo", _IO_COUNTERS),
+                ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                ("PeakJobMemoryUsed", ctypes.c_size_t),
+            ]
+
+        class _JOBOBJECT_CPU_RATE_CONTROL_INFORMATION(ctypes.Structure):
+            _fields_ = [
+                ("ControlFlags", ctypes.c_uint32),
+                ("CpuRate", ctypes.c_uint32),
+            ]
+
+        ext = _JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
+        # JOB_OBJECT_LIMIT_JOB_MEMORY (0x0200) | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE (0x2000)
+        ext.BasicLimitInformation.LimitFlags = 0x0200 | 0x2000
+        ext.JobMemoryLimit = int(limits["ram_limit_mb"]) * 1024 * 1024
+        ok_mem = bool(
+            kernel32.SetInformationJobObject(
+                self._job_handle,
+                9,  # JobObjectExtendedLimitInformation
+                ctypes.byref(ext),
+                ctypes.sizeof(ext),
+            )
+        )
+
+        cpu_info = _JOBOBJECT_CPU_RATE_CONTROL_INFORMATION()
+        # JOB_OBJECT_CPU_RATE_CONTROL_ENABLE (0x1) | JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP (0x4)
+        cpu_info.ControlFlags = 0x1 | 0x4
+        cpu_info.CpuRate = max(100, min(10000, int(limits["cpu_limit_pct"]) * 100))
+        ok_cpu = bool(
+            kernel32.SetInformationJobObject(
+                self._job_handle,
+                15,  # JobObjectCpuRateControlInformation
+                ctypes.byref(cpu_info),
+                ctypes.sizeof(cpu_info),
+            )
+        )
+        self._win_job_active = ok_mem or ok_cpu
+        return {
+            "mode": "os_job_object" if (ok_mem and ok_cpu) else "process_guard_best_effort",
+            "os_enforced": bool(ok_mem or ok_cpu),
+            "cpu_enforced": ok_cpu,
+            "ram_enforced": ok_mem,
+            "child_containment": self._win_job_active,
+            "label": "OS Hard Cap (Windows Job Object)" if (ok_mem and ok_cpu) else "Partial Job Object / Best-Effort",
+            "details": f"JobMemoryLimit={limits['ram_limit_mb']}MB (ok={ok_mem}), CpuRate={limits['cpu_limit_pct']}% (ok={ok_cpu})",
+        }
+
+    def apply_limits(self, limits: Dict[str, Any]) -> Dict[str, Any]:
+        if sys.platform == "win32":
+            try:
+                self._last_enforcement = self._apply_windows_job_object(limits)
+                return dict(self._last_enforcement)
+            except Exception as exc:
+                self._last_enforcement = {
+                    "mode": "process_guard_best_effort",
+                    "os_enforced": False,
+                    "cpu_enforced": False,
+                    "ram_enforced": False,
+                    "child_containment": False,
+                    "label": "Best-Effort Mode (Job Object Unavailable)",
+                    "details": str(exc),
+                }
+                return dict(self._last_enforcement)
+
+        cg = self._linux_cgroup_info()
+        cpu_limited = bool(cg.get("cpu_max") and not str(cg["cpu_max"]).startswith("max "))
+        mem_limited = bool(
+            (cg.get("memory_max") and str(cg["memory_max"]) != "max")
+            or (cg.get("memory_high") and str(cg["memory_high"]) != "max")
+        )
+        if cg["in_cgroup_v2"] and (cpu_limited or mem_limited):
+            self._last_enforcement = {
+                "mode": "cgroup_v2",
+                "os_enforced": True,
+                "cpu_enforced": cpu_limited,
+                "ram_enforced": mem_limited,
+                "child_containment": True,
+                "label": "OS Cgroup v2 Enforced",
+                "details": f"cgroup={cg['path']} cpu.max={cg['cpu_max']} memory.max={cg['memory_max']}",
+            }
+        else:
+            systemd_avail = self.systemd_user_available()
+            self._last_enforcement = {
+                "mode": "process_guard_best_effort",
+                "os_enforced": False,
+                "cpu_enforced": False,
+                "ram_enforced": False,
+                "child_containment": systemd_avail,
+                "label": "Best-Effort Mode (Process Guard)",
+                "details": (
+                    "In-process worker using process-tree RSS/CPU guard; systemd-run --user available for child scopes."
+                    if systemd_avail
+                    else "In-process worker using process-tree RSS/CPU guard (no active cgroup v2 quota)."
+                ),
+            }
+        return dict(self._last_enforcement)
+
+    def get_status(self) -> Dict[str, Any]:
+        return dict(self._last_enforcement)
+
+    def measure_process_tree(self) -> Dict[str, float]:
+        if self._proc is None:
+            return {"rss_mb": 0.0, "cpu_pct_normalized": 0.0, "child_count": 0.0}
+        try:
+            procs = [self._proc] + self._proc.children(recursive=True)
+        except Exception:
+            procs = [self._proc]
+        total_rss = 0
+        total_cpu = 0.0
+        for p in procs:
+            try:
+                total_rss += int(p.memory_info().rss)
+                total_cpu += float(p.cpu_percent(interval=None))
+            except Exception:
+                continue
+        ncpu = max(1, os.cpu_count() or 1)
+        return {
+            "rss_mb": round(total_rss / (1024 * 1024), 2),
+            "cpu_pct_normalized": round(min(100.0, total_cpu / ncpu), 2),
+            "child_count": float(max(0, len(procs) - 1)),
+        }
+
+    def enforce_step(
+        self,
+        limits: Dict[str, Any],
+        stop_ev: threading.Event,
+        is_paused_fn: Callable[[], bool],
+        on_release_cache_fn: Optional[Callable[[], None]] = None,
+    ) -> Dict[str, float]:
+        metrics = self.measure_process_tree()
+        ram_limit = float(limits.get("ram_limit_mb", 1536))
+        if metrics["rss_mb"] > ram_limit:
+            gc.collect()
+            metrics = self.measure_process_tree()
+            if metrics["rss_mb"] > ram_limit and on_release_cache_fn is not None:
+                on_release_cache_fn()
+                gc.collect()
+                metrics = self.measure_process_tree()
+            if metrics["rss_mb"] > ram_limit:
+                raise ResourceLimitExceeded(
+                    f"Worker process-tree RSS {metrics['rss_mb']:.1f} MB exceeded limit {ram_limit:.0f} MB"
+                )
+
+        cpu_limit = float(limits.get("cpu_limit_pct", 65))
+        if metrics["cpu_pct_normalized"] > cpu_limit:
+            # Sustained duty-cycle backpressure without blocking pause/stop
+            over_ratio = min(3.0, (metrics["cpu_pct_normalized"] - cpu_limit) / max(10.0, cpu_limit))
+            budget_sleep = min(0.5, max(0.05, 0.15 * over_ratio))
+            slept = 0.0
+            while slept < budget_sleep and not stop_ev.is_set() and not is_paused_fn():
+                step = min(0.05, budget_sleep - slept)
+                time.sleep(step)
+                slept += step
+            metrics = self.measure_process_tree()
+        return metrics
+
+    def close(self) -> None:
+        if sys.platform == "win32" and self._job_handle:
+            try:
+                ctypes.windll.kernel32.CloseHandle(self._job_handle)  # type: ignore[attr-defined]
+            except Exception:
+                pass
+            self._job_handle = None
+            self._win_job_active = False
+
+
 class WorkerClient:
     """Secure TLS-pinned HTTPS client for Windows/Ubuntu PhotoStudio Workers."""
 
@@ -366,6 +658,9 @@ class WorkerClient:
         self._active_work_sec = 0.0
         self._cooling_until_ts = 0.0
         self._consecutive_net_failures = 0
+        self._enforcer = _ResourceEnforcer()
+        self._submitted_job_ids: set[str] = set()
+        self.apply_thread_limits()
 
     @staticmethod
     def _parse_int_env(name: str, low: int, high: int) -> Optional[int]:
@@ -388,7 +683,7 @@ class WorkerClient:
             limits = {
                 "mode": "custom",
                 "cpu_limit_pct": max(15, min(100, int(self.cpu_limit_pct))),
-                "ram_limit_mb": max(512, min(16384, int(self.ram_limit_mb))),
+                "ram_limit_mb": max(128, min(16384, int(self.ram_limit_mb))),
                 "max_threads": max(1, min(16, int(self.max_threads))),
                 "delay_sec": 0.04 if self.cpu_limit_pct < 60 else 0.01,
             }
@@ -396,7 +691,7 @@ class WorkerClient:
             limits = {"mode": "balanced", "cpu_limit_pct": 65, "ram_limit_mb": 1536, "max_threads": 2, "delay_sec": 0.02}
 
         env_cpu = self._parse_int_env("PHOTOSTUDIO_WORKER_CPU_LIMIT", 15, 100)
-        env_ram = self._parse_int_env("PHOTOSTUDIO_WORKER_RAM_LIMIT_MB", 512, 16384)
+        env_ram = self._parse_int_env("PHOTOSTUDIO_WORKER_RAM_LIMIT_MB", 128, 16384)
         env_threads = self._parse_int_env("PHOTOSTUDIO_WORKER_THREADS", 1, 16)
         if env_cpu is not None:
             limits["cpu_limit_pct"] = env_cpu
@@ -406,18 +701,64 @@ class WorkerClient:
             limits["max_threads"] = env_threads
         return limits
 
+    def get_requested_limits(self) -> Dict[str, Any]:
+        """Return user-configured profile and limits before env overrides."""
+        return {
+            "mode": str(self.intensity or "balanced").lower(),
+            "cpu_limit_pct": int(self.cpu_limit_pct),
+            "ram_limit_mb": int(self.ram_limit_mb),
+            "max_threads": int(self.max_threads),
+        }
+
+    def get_enforcement_status(self) -> Dict[str, Any]:
+        return self._enforcer.get_status()
+
+    def set_profile(
+        self,
+        intensity: str,
+        cpu_limit_pct: Optional[int] = None,
+        ram_limit_mb: Optional[int] = None,
+        max_threads: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        mode = str(intensity or "balanced").strip().lower()
+        if mode not in ("eco", "balanced", "performance", "custom"):
+            raise ValueError(f"Unsupported worker profile: {intensity!r}")
+        self.intensity = mode
+        self.cfg["intensity"] = mode
+        if cpu_limit_pct is not None:
+            self.cpu_limit_pct = max(15, min(100, int(cpu_limit_pct)))
+            self.cfg["cpu_limit_pct"] = self.cpu_limit_pct
+        if ram_limit_mb is not None:
+            self.ram_limit_mb = max(256, min(16384, int(ram_limit_mb)))
+            self.cfg["ram_limit_mb"] = self.ram_limit_mb
+        if max_threads is not None:
+            self.max_threads = max(1, min(16, int(max_threads)))
+            self.cfg["max_threads"] = self.max_threads
+        self._save_cfg()
+        self.apply_thread_limits()
+        self.write_status_snapshot()
+        return self.get_effective_limits()
+
     def apply_thread_limits(self, max_threads: Optional[int] = None) -> int:
-        threads = max(1, min(16, int(max_threads or self.get_effective_limits()["max_threads"])))
+        eff = self.get_effective_limits()
+        threads = max(1, min(16, int(max_threads or eff["max_threads"])))
         t_str = str(threads)
         os.environ["OMP_NUM_THREADS"] = t_str
         os.environ["OPENBLAS_NUM_THREADS"] = t_str
         os.environ["MKL_NUM_THREADS"] = t_str
+        os.environ["NUMEXPR_NUM_THREADS"] = t_str
+        os.environ["VECLIB_MAXIMUM_THREADS"] = t_str
         if cv2 is not None:
             try:
                 cv2.setNumThreads(threads)
             except Exception:
                 pass
+        self._enforcer.apply_limits(eff)
         return threads
+
+    def _release_models(self) -> None:
+        self._yunet = None
+        self._sface = None
 
     def write_status_snapshot(self) -> None:
         limits = self.get_effective_limits()
@@ -430,7 +771,10 @@ class WorkerClient:
             "paused": self._paused,
             "running": self._running,
             "intensity": self.intensity,
+            "requested_limits": self.get_requested_limits(),
             "limits": limits,
+            "enforcement": self.get_enforcement_status(),
+            "process_tree": self._enforcer.measure_process_tree(),
             "current_task_id": self.current_task_id,
             "current_task_name": self.current_task_name,
             "current_person": self.current_person,
@@ -506,10 +850,12 @@ class WorkerClient:
         elif action == "set_profile":
             mode = str(cmd.get("intensity") or "").lower()
             if mode in ("eco", "balanced", "performance", "custom"):
-                self.intensity = mode
-                self.cfg["intensity"] = mode
-                self._save_cfg()
-                self.apply_thread_limits()
+                self.set_profile(
+                    mode,
+                    cpu_limit_pct=cmd.get("cpu_limit_pct"),
+                    ram_limit_mb=cmd.get("ram_limit_mb"),
+                    max_threads=cmd.get("max_threads"),
+                )
         elif action == "update":
             self.update_status = "Manual update triggered"
         self.write_status_snapshot()
@@ -1014,7 +1360,6 @@ class WorkerClient:
         return False
 
     def _process_job(self, job: Dict[str, Any]) -> List[Dict[str, Any]]:
-        import gc as _gc
         self._ensure_models()
         limits = self.get_effective_limits()
         items = job.get("items", [])
@@ -1028,7 +1373,6 @@ class WorkerClient:
         t0 = time.perf_counter()
         out_results = []
         delay = float(limits["delay_sec"])
-        proc = psutil.Process(os.getpid())
         for item in items:
             if self._stop_ev.is_set():
                 break
@@ -1036,16 +1380,13 @@ class WorkerClient:
                 self.worker_state = "Paused"
                 self.current_stage = "Paused"
                 time.sleep(0.25)
-            # Adaptive resource guard (CPU & RAM cap)
-            try:
-                cur_rss_mb = proc.memory_info().rss / (1024 * 1024)
-                if cur_rss_mb > limits["ram_limit_mb"]:
-                    _gc.collect()
-                    time.sleep(0.05)
-                if psutil.cpu_percent(interval=None) > limits["cpu_limit_pct"]:
-                    time.sleep(max(0.05, delay))
-            except Exception:
-                pass
+            # Process-tree resource enforcement (RAM recovery + CPU duty-cycle backpressure)
+            self._enforcer.enforce_step(
+                limits,
+                self._stop_ev,
+                lambda: self._paused,
+                on_release_cache_fn=self._release_models,
+            )
             self.worker_state = "Processing"
             self.current_stage = "Processing"
             if delay > 0:
@@ -1121,6 +1462,8 @@ class WorkerClient:
             "operating_mode": limits["mode"],
             "cpu_limit_pct": limits["cpu_limit_pct"],
             "ram_limit_mb": limits["ram_limit_mb"],
+            "requested_limits": self.get_requested_limits(),
+            "enforcement": self.get_enforcement_status(),
             "ac_power_only": self.pause_on_battery,
             "supported_tasks": self.allowed_tasks,
             "current_task_id": self.current_task_id if self.current_task_id != "—" else None,
@@ -1208,6 +1551,10 @@ class WorkerClient:
         self.current_stage = "Transferring"
         self.log("job_leased", f"Processing {len(job.get('items', []))} items for {job.get('person_name')}")
         batch_t0 = time.monotonic()
+        job_id = str(job.get("job_id") or "")
+        if job_id and job_id in self._submitted_job_ids:
+            self.log("job_dedup", f"Skipping duplicate job_id {job_id} already submitted")
+            return False
         with self._batch_lock:
             self._in_batch = True
             try:
@@ -1215,14 +1562,20 @@ class WorkerClient:
                 self.worker_state = "Uploading"
                 self.current_stage = "Uploading"
                 ack = self._post("/api/v1/jobs/submit", {
-                    "job_id": job["job_id"],
+                    "job_id": job_id,
                     "model_version": AI_MODEL_VERSION,
                     "results": results,
                 })
+                if job_id and ack.get("acknowledged", True):
+                    self._submitted_job_ids.add(job_id)
                 self.worker_state = "Verifying"
                 self.current_stage = "Verifying"
                 self.last_submit_at = time.strftime("%H:%M:%S")
-                self.log("job_submitted", f"Job {job['job_id']} acknowledged={ack.get('acknowledged')} committed={ack.get('committed')}")
+                self.log("job_submitted", f"Job {job_id} acknowledged={ack.get('acknowledged')} committed={ack.get('committed')}")
+            except ResourceLimitExceeded as rle:
+                self.current_stage = "Resource Limit Recovery"
+                self.log("resource_limit_exceeded", str(rle), level="WARNING")
+                return False
             finally:
                 self._active_work_sec += max(0.0, time.monotonic() - batch_t0)
                 self._in_batch = False
@@ -1296,6 +1649,7 @@ class WorkerClient:
 
     def stop(self) -> None:
         self._stop_ev.set()
+        self._enforcer.close()
         self.write_status_snapshot()
         shutil.rmtree(self.tmp_dir, ignore_errors=True)
 
@@ -1424,7 +1778,10 @@ def main():
             pct = int((comp_it * 100) / total_it) if total_it > 0 else 0
             eta_s = f"{float(ext['eta_sec']):.0f}s" if ext.get("eta_sec") is not None else "—"
             cool_s = f"{int(ext.get('cooling_remaining_sec', 0))}s" if int(ext.get("cooling_remaining_sec", 0)) > 0 else "—"
-            status_var.set(f"State: {ext.get('worker_state')} (Headless PID {ext.get('pid')})  |  Controller: {ext.get('connection_status')}  |  Profile: {str(lims.get('mode', 'balanced')).title()} (<= {lims.get('cpu_limit_pct')}% CPU)  |  v{WORKER_VERSION}")
+            enf = ext.get("enforcement") or client.get_enforcement_status()
+            enf_tag = enf.get("label", "Best-Effort Mode")
+            cpu_prefix = "" if enf.get("cpu_enforced") else "Target "
+            status_var.set(f"State: {ext.get('worker_state')} (Headless PID {ext.get('pid')})  |  Controller: {ext.get('connection_status')}  |  Profile: {str(lims.get('mode', 'balanced')).title()} ({cpu_prefix}{lims.get('cpu_limit_pct')}% CPU · {enf_tag})  |  v{WORKER_VERSION}")
             task_var.set(f"Task: {ext.get('current_task_name')} ({ext.get('current_task_id')})  |  Person: {ext.get('current_person')}  |  Stage: {ext.get('current_stage')}")
             counts_var.set(f"Processed: {comp_it}/{total_it} ({pct}%)  |  Rem: {rem}  |  Photos: {ext.get('photos_processed', 0)}  |  Videos: {ext.get('videos_processed', 0)}")
             perf_var.set(f"Speed: {float(ext.get('speed_ips', 0.0)):.1f}/s  |  Elapsed: {float(ext.get('elapsed_sec', 0.0)):.1f}s  |  ETA: {eta_s}  |  Cooling: {cool_s}")
@@ -1439,7 +1796,10 @@ def main():
             eta_s = f"{client.eta_sec:.0f}s" if client.eta_sec is not None else "—"
             cool_s = f"{client.cooling_remaining_sec}s" if client.cooling_remaining_sec > 0 else "—"
             lims = client.get_effective_limits()
-            status_var.set(f"State: {client.worker_state}  |  Controller: {client.connection_status}  |  Profile: {lims['mode'].title()} (<= {lims['cpu_limit_pct']}% CPU)  |  v{WORKER_VERSION}")
+            enf = client.get_enforcement_status()
+            enf_tag = enf.get("label", "Best-Effort Mode")
+            cpu_prefix = "" if enf.get("cpu_enforced") else "Target "
+            status_var.set(f"State: {client.worker_state}  |  Controller: {client.connection_status}  |  Profile: {lims['mode'].title()} ({cpu_prefix}{lims['cpu_limit_pct']}% CPU · {enf_tag})  |  v{WORKER_VERSION}")
             task_var.set(f"Task: {client.current_task_name} ({client.current_task_id})  |  Person: {client.current_person}  |  Stage: {client.current_stage}")
             counts_var.set(f"Processed: {client.completed_items}/{client.total_items} ({pct}%)  |  Rem: {rem}  |  Photos: {client.photos_processed}  |  Videos: {client.videos_processed}")
             perf_var.set(f"Speed: {client.speed_ips:.1f}/s  |  Elapsed: {client.elapsed_sec:.1f}s  |  ETA: {eta_s}  |  Cooling: {cool_s}")

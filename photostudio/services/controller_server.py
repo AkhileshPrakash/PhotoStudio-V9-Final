@@ -101,53 +101,79 @@ def _adapt_android_sync_diff(result: Dict[str, Any], rules: Optional[List[Dict[s
     }
 
 
+def map_pc_path_to_phone_rule(
+    rule: Dict[str, Any],
+    pc_path: str,
+    rel_hint: str = "",
+) -> Optional[str]:
+    """Map an authorized PC media path to its phone destination path for a download rule.
+
+    Determines the rule's authorized PC source root (`pc_dest_folder`), validates
+    source containment (rejecting traversal and unauthorized siblings), computes
+    the relative path within that source root, and maps it to `phone_folder`
+    while preserving all nested directories regardless of whether folder names match.
+    """
+    phone_folder = _normalize_sync_rel_path(str(rule.get("phone_folder", "")))
+    if not phone_folder or not _android_rule_allows_path(rule, f"{phone_folder}/item", download=True):
+        return None
+    norm_pc_path = _normalize_sync_rel_path(pc_path)
+    if not norm_pc_path:
+        return None
+    if rel_hint and not _normalize_sync_rel_path(rel_hint):
+        return None
+
+    pc_source_root = _normalize_sync_rel_path(str(rule.get("pc_dest_folder", "")))
+    if pc_source_root:
+        if not norm_pc_path.casefold().startswith(pc_source_root.casefold() + "/"):
+            return None
+        rel_in_root = _normalize_sync_rel_path(norm_pc_path[len(pc_source_root) + 1:])
+        if not rel_in_root:
+            return None
+        scoped_rel = f"{phone_folder}/{rel_in_root}"
+    else:
+        if not _android_rule_allows_path(rule, norm_pc_path, download=True):
+            return None
+        scoped_rel = norm_pc_path
+
+    if not _android_rule_allows_path(rule, scoped_rel, download=True):
+        return None
+    return scoped_rel
+
+
 def _android_scoped_sync_downloads(device_id: str, manifest: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Return active remote additions only within this device's enabled download rules."""
     from .mobile_sync_service import compute_sync_diff, list_mobile_sync_rules
     candidates: Dict[str, Dict[str, Any]] = {}
+    source_root = SOURCE_DIR.resolve()
     for rule in list_mobile_sync_rules(device_id):
         phone_folder = _normalize_sync_rel_path(str(rule.get("phone_folder", "")))
         if not phone_folder or not _android_rule_allows_path(rule, phone_folder + "/item", download=True):
             continue
         diff = compute_sync_diff(device_id, "pc_to_phone", str(rule.get("pc_dest_folder", "")), manifest)
-        pc_dest_norm = _normalize_sync_rel_path(str(rule.get("pc_dest_folder", "")))
-        pc_dest_matches_phone = bool(
-            pc_dest_norm
-            and (
-                pc_dest_norm.casefold() == phone_folder.casefold()
-                or pc_dest_norm.casefold().endswith("/" + phone_folder.casefold())
-            )
-        )
         for item in diff.get("to_download", []):
-            rel = _normalize_sync_rel_path(str(item.get("rel_path", "")))
             item_path = _normalize_sync_rel_path(str(item.get("path", "")))
-            if not rel or not item_path:
+            if not item_path:
                 continue
-            if pc_dest_norm and not item_path.casefold().startswith(pc_dest_norm.casefold() + "/"):
+            scoped_rel = map_pc_path_to_phone_rule(rule, item_path, str(item.get("rel_path", "")))
+            if not scoped_rel:
                 continue
-            # Validate the original source path against the authorized rule before destination mapping.
-            if pc_dest_matches_phone:
-                scoped_rel = f"{phone_folder}/{rel}"
-                if not _android_rule_allows_path(rule, scoped_rel, download=True):
-                    continue
-            elif _android_rule_allows_path(rule, rel, download=True):
-                scoped_rel = rel
-            else:
-                continue
-            candidates[item_path] = {**item, "path": item_path, "rel_path": scoped_rel}
+            dedup_key = item_path.casefold()
+            if dedup_key not in candidates:
+                candidates[dedup_key] = {**item, "path": item_path, "rel_path": scoped_rel}
     if not candidates:
         return []
     out = []
     with get_db(readonly=True) as conn:
-        for path, item in candidates.items():
+        for item in candidates.values():
+            path = item["path"]
             row = conn.execute(
                 "SELECT COALESCE(m.id,m.rowid) FROM media m WHERE m.path=? AND m.hidden=0 "
                 "AND m.trash_date IS NULL AND NOT EXISTS (SELECT 1 FROM private_media p WHERE p.path=m.path)",
                 (path,),
             ).fetchone()
             if row:
-                source = (SOURCE_DIR / path).resolve()
-                if not source.is_relative_to(SOURCE_DIR.resolve()) or not source.is_file():
+                source = (source_root / path).resolve()
+                if not source.is_relative_to(source_root) or not source.is_file():
                     continue
                 digest = hashlib.sha256()
                 with source.open("rb") as stream:
