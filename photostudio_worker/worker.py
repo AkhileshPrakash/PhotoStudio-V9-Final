@@ -17,11 +17,13 @@ import tarfile
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 import zipfile
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 try:
     import cv2
@@ -271,7 +273,35 @@ def diagnose_connection(host: str, port: int, expected_cert_sha256: str = "") ->
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
-        with urllib.request.urlopen(f"https://{host.strip()}:{int(port)}/api/v1/health", context=ctx, timeout=5) as r:
+
+        class _DiagNoRedirect(urllib.request.HTTPRedirectHandler):
+            def _reject(self, req, fp, code, headers, newurl=""):
+                target = newurl or (headers.get("Location", "") if headers else "")
+                raise urllib.error.HTTPError(
+                    req.full_url, code, f"Redirect rejected for worker diagnostic ({code} -> {target})", headers, fp
+                )
+
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return self._reject(req, fp, code, headers, newurl)
+
+            def http_error_302(self, req, fp, code, msg, headers):
+                return self._reject(req, fp, code, headers)
+
+            http_error_301 = http_error_302
+            http_error_303 = http_error_302
+            http_error_307 = http_error_302
+            http_error_308 = http_error_302
+
+        class _DiagNoHTTP(urllib.request.HTTPHandler):
+            def http_open(self, req):
+                raise urllib.error.URLError("Plaintext HTTP is disallowed for worker diagnostic")
+
+        opener = urllib.request.build_opener(
+            _DiagNoRedirect(),
+            _DiagNoHTTP(),
+            urllib.request.HTTPSHandler(context=ctx),
+        )
+        with opener.open(f"https://{host.strip()}:{int(port)}/api/v1/health", timeout=5) as r:
             h = json.loads(r.read().decode("utf-8"))
         out["steps"].append(("Controller Health", "OK", f"Controller v{h.get('controller_version')} (protocol {h.get('protocol_version')})"))
         out["ok"] = (h.get("protocol_version") == PROTOCOL_VERSION)
@@ -520,12 +550,39 @@ class WorkerClient:
         expected_sha256: Optional[str] = None,
         allow_tofu: bool = False,
         captured_fp: Optional[List[str]] = None,
+        expected_origin: Optional[Tuple[str, int]] = None,
     ) -> urllib.request.OpenerDirector:
-        """Build an HTTPS opener that verifies the SHA-256 pin on the exact request socket."""
+        """Build a fail-closed HTTPS opener that pins the TLS cert and rejects redirects/HTTP."""
         pin = str(expected_sha256 if expected_sha256 is not None else (self.cfg.get("cert_sha256") or "")).strip().lower()
         if not pin and not allow_tofu:
             raise ssl.SSLError("Missing pinned controller TLS certificate SHA-256; re-pairing required")
         ssl_ctx = self._ssl_ctx()
+
+        class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+            def _reject(handler_self, req, fp, code, headers, newurl=""):
+                target = newurl or (headers.get("Location", "") if headers else "")
+                raise urllib.error.HTTPError(
+                    req.full_url,
+                    code,
+                    f"Redirect rejected for pinned worker request ({code} -> {target})",
+                    headers,
+                    fp,
+                )
+
+            def redirect_request(handler_self, req, fp, code, msg, headers, newurl):
+                return handler_self._reject(req, fp, code, headers, newurl)
+
+            def http_error_302(handler_self, req, fp, code, msg, headers):
+                return handler_self._reject(req, fp, code, headers)
+
+            http_error_301 = http_error_302
+            http_error_303 = http_error_302
+            http_error_307 = http_error_302
+            http_error_308 = http_error_302
+
+        class _RejectHTTPHandler(urllib.request.HTTPHandler):
+            def http_open(handler_self, req: urllib.request.Request):
+                raise urllib.error.URLError("Plaintext HTTP is disallowed for pinned worker requests")
 
         class _PinnedHTTPSConnection(http.client.HTTPSConnection):
             def connect(conn_self) -> None:
@@ -546,16 +603,31 @@ class WorkerClient:
 
         class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
             def https_open(handler_self, req: urllib.request.Request):
+                parsed = urllib.parse.urlsplit(req.full_url)
+                if parsed.scheme.lower() != "https":
+                    raise urllib.error.URLError(f"Non-HTTPS scheme rejected: {parsed.scheme}")
+                if expected_origin is not None:
+                    exp_host, exp_port = expected_origin
+                    req_host = (parsed.hostname or "").strip().lower()
+                    req_port = parsed.port or 443
+                    if req_host != str(exp_host).strip().lower() or int(req_port) != int(exp_port):
+                        raise urllib.error.URLError(
+                            f"Cross-origin request rejected: {req_host}:{req_port} != {exp_host}:{exp_port}"
+                        )
                 return handler_self.do_open(
                     lambda host, **kw: _PinnedHTTPSConnection(host, context=ssl_ctx, **kw),
                     req,
                 )
 
-        return urllib.request.build_opener(_PinnedHTTPSHandler(context=ssl_ctx))
+        return urllib.request.build_opener(
+            _NoRedirectHandler(),
+            _RejectHTTPHandler(),
+            _PinnedHTTPSHandler(context=ssl_ctx),
+        )
 
     def _request_json(self, method: str, path: str, payload: Optional[Dict[str, Any]] = None, timeout: int = 15) -> Dict[str, Any]:
-        host, port = self.cfg["host"], int(self.cfg["port"])
-        opener = self._build_pinned_opener()
+        host, port = str(self.cfg["host"]).strip(), int(self.cfg["port"])
+        opener = self._build_pinned_opener(expected_origin=(host, port))
         url = f"https://{host}:{port}{path}"
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         req = urllib.request.Request(url, data=data, method=method)
@@ -673,6 +745,7 @@ class WorkerClient:
                 expected_sha256=clean_expected,
                 allow_tofu=not bool(clean_expected),
                 captured_fp=captured_fp,
+                expected_origin=(self.cfg["host"], int(self.cfg["port"])),
             )
             hw = self.collect_hardware()
             payload = {
@@ -801,7 +874,9 @@ class WorkerClient:
         if dl_path.parent != staging_root:
             raise ValueError("Update download path escaped trusted staging directory")
         try:
-            opener = self._build_pinned_opener()
+            opener = self._build_pinned_opener(
+                expected_origin=(str(self.cfg["host"]).strip(), int(self.cfg["port"]))
+            )
             with opener.open(req_http, timeout=60) as resp:
                 dl_path.write_bytes(resp.read())
 
@@ -1176,7 +1251,10 @@ class WorkerClient:
             if chost == self.cfg.get("host") and cport == int(self.cfg.get("port", 8767)):
                 continue
             try:
-                opener = self._build_pinned_opener(expected_sha256=expected_fp)
+                opener = self._build_pinned_opener(
+                    expected_sha256=expected_fp,
+                    expected_origin=(chost, int(cport)),
+                )
                 req = urllib.request.Request(f"https://{chost}:{cport}/api/v1/health", method="GET")
                 with opener.open(req, timeout=5) as resp:
                     if resp.status != 200:

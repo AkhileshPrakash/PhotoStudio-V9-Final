@@ -174,6 +174,13 @@ def test_qa011_redirect_to_unpinned_tls_server_rejected(tmp_path, monkeypatch):
             "auth_token": "tok-secret",
             "cert_sha256": pin1,
         })
+        import urllib.error
+        with pytest.raises(urllib.error.HTTPError, match="Redirect rejected"):
+            client._request_json("GET", "/api/v1/health")
+        assert rogue_tokens == []
+
+        # Direct connection to rogue TLS server with pinned cert1 must also fail on TLS pin mismatch
+        client.cfg["port"] = port2
         with pytest.raises(ssl.SSLError, match="mismatch"):
             client._request_json("GET", "/api/v1/health")
         assert rogue_tokens == []

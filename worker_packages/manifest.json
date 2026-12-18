@@ -13,9 +13,9 @@
       "required_isa": [
         "sse2"
       ],
-      "size_bytes": 36135944,
-      "sha256": "98b0025ed6b781fa524b464365a8db170bca493cb946162181beb16d1e11b0ea",
-      "signature": "SSS1Ycv36mGLiINUSeuMyv35yIE1WpJ5p2iOrU5xdKTe7FXec4l2LalGR19yaQravKJzT5DcU5EkYjf/mmiyCQ=="
+      "size_bytes": 36139009,
+      "sha256": "0358f9c5f076340c6ea935f30b4fafb22c1383990d0ecd339eb8a9ded31dc77b",
+      "signature": "ZsQzGcu4mEnlGEZfNNT+0/ksJmDOCggHmd5LXqzH9rYb1bvPEX90SaOAZxCojnHWgvqlc7PVJi86kSFItlk8Dw=="
     },
     "windows_x64": {
       "filename": "photostudio_worker_windows_x64.zip",
@@ -24,9 +24,9 @@
       "required_isa": [
         "sse2"
       ],
-      "size_bytes": 36136398,
-      "sha256": "6106a081f55f1628598cd01eabe89c71fc9b9ac487e82ae2d34e375f604c9916",
-      "signature": "HeC3ON+ior6VvRZm517tRa/dpx6puMEw/Kub+fcJ/SkXn/d0VvKMfIyKxBTzJtan3LYLogyi/ESzJrh+L5aUDA=="
+      "size_bytes": 36139932,
+      "sha256": "f9767d308769fda1bed919a30093cab5508396690e13048a71aae2595691ba39",
+      "signature": "AtXVNNgF8qoXv+GbJ1rZ/obZw1bwS93rOMF5FQdxDaSGwduNG+JDygSg+jc2Add5qM2q62MQCIhd/RwHYSiDDw=="
     }
   }
 }
