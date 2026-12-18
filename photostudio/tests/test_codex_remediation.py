@@ -504,3 +504,195 @@ def test_codex005_job_recovery_dedup_and_heartbeat_continuity(tmp_path: Path, mo
     assert w.run_once() is False
     assert sum(1 for p, _ in calls if p == "/api/v1/jobs/submit") == 1
     assert sum(1 for p, _ in calls if p == "/api/v1/heartbeat") == 3
+
+
+# ---------------------------------------------------------------------------
+# CODEX-006: Worker AI result & SFace embedding integrity validation
+# ---------------------------------------------------------------------------
+
+
+def _unit_vec_b64(seed: float = 1.0, dim: int = 128) -> str:
+    import base64
+    import numpy as np
+
+    vec = np.arange(1, dim + 1, dtype="<f4") + np.float32(seed)
+    vec = vec / np.linalg.norm(vec)
+    return base64.b64encode(vec.astype("<f4").tobytes()).decode("ascii")
+
+
+def _valid_face(face_idx: int = 0, seed: float = 1.0) -> dict:
+    return {
+        "face_idx": face_idx,
+        "x": 10 + face_idx * 50,
+        "y": 15,
+        "w": 40,
+        "h": 40,
+        "det_score": 0.92,
+        "quality_score": 0.88,
+        "quality_ok": True,
+        "orientation": "front",
+        "embedding_b64": _unit_vec_b64(seed=seed),
+    }
+
+
+@pytest.mark.parametrize(
+    "bad_name,bad_face_mutator",
+    [
+        ("one_byte_embedding", lambda: {"face_idx": 0, "x": 10, "y": 10, "w": 40, "h": 40, "det_score": 0.9, "embedding_b64": "AQ=="}),
+        ("empty_embedding", lambda: {**_valid_face(), "embedding_b64": ""}),
+        ("wrong_dimensions_64f", lambda: {**_valid_face(), "embedding_b64": _unit_vec_b64(dim=64)}),
+        ("invalid_base64", lambda: {**_valid_face(), "embedding_b64": "!!!not-base64!!!"}),
+        ("oversized_payload", lambda: {**_valid_face(), "embedding_b64": "A" * 1028}),
+        ("negative_coord", lambda: {**_valid_face(), "x": -1}),
+        ("zero_width", lambda: {**_valid_face(), "w": 0}),
+        ("bad_det_score", lambda: {**_valid_face(), "det_score": 1.5}),
+        ("non_dict_face", lambda: "bad-face-entry"),
+    ],
+)
+def test_codex006_rejects_malformed_embeddings_and_faces_atomically(tmp_path: Path, monkeypatch, bad_name: str, bad_face_mutator):
+    from photostudio.tests.test_phase1_remediation import _setup_isolated_env, _seed_worker_and_job
+
+    _, _, _, db, cs, _ = _setup_isolated_env(tmp_path, monkeypatch)
+    ids = _seed_worker_and_job(db, f"job-{bad_name}", ["a.jpg", "b.jpg"])
+
+    # Seed existing valid embedding & person assignment that must remain untouched on rejection
+    with db.get_db() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO face_embeddings(media_id, path, face_idx, x, y, w, h, det_score, quality_ok, embedding) "
+            "VALUES (?, 'a.jpg', 0, 5, 5, 30, 30, 0.9, 1, ?)",
+            (ids["a.jpg"], b"\x01" * 512),
+        )
+
+    # Mixed batch: a.jpg is valid, b.jpg has the malformed face
+    ok, res = cs._ControllerHandler._handle_submit(
+        "wrk-1",
+        {
+            "job_id": f"job-{bad_name}",
+            "model_version": cs.AI_MODEL_VERSION,
+            "results": [
+                {"media_id": ids["a.jpg"], "rel_path": "a.jpg", "faces": [_valid_face(0)]},
+                {"media_id": ids["b.jpg"], "rel_path": "b.jpg", "faces": [bad_face_mutator()]},
+            ],
+        },
+    )
+    assert ok is False, f"Expected rejection for {bad_name}, got {res}"
+
+    with db.get_db(readonly=True) as conn:
+        row_a = conn.execute("SELECT embedding FROM face_embeddings WHERE path='a.jpg'").fetchone()
+        row_b = conn.execute("SELECT COUNT(*) FROM face_embeddings WHERE path='b.jpg'").fetchone()
+        job_row = conn.execute("SELECT status, acknowledged FROM distributed_jobs WHERE job_id=?", (f"job-{bad_name}",)).fetchone()
+    assert row_a[0] == b"\x01" * 512
+    assert row_b[0] == 0
+    assert tuple(job_row) == ("Leased", 0)
+
+
+def test_codex006_nan_inf_zero_norm_model_coords_auth_lease_and_retry(tmp_path: Path, monkeypatch):
+    import base64
+    import numpy as np
+    from photostudio.tests.test_phase1_remediation import _setup_isolated_env, _seed_worker_and_job
+
+    _, _, _, db, cs, _ = _setup_isolated_env(tmp_path, monkeypatch)
+    ids = _seed_worker_and_job(db, "job-edge", ["a.jpg", "b.jpg"])
+
+    # NaN, Inf, Zero-vector, Unnormalized vector
+    for vec_vals in (
+        [float("nan")] * 128,
+        [float("inf")] + [0.0] * 127,
+        [0.0] * 128,
+        [2.0] * 128,
+    ):
+        b64 = base64.b64encode(np.array(vec_vals, dtype="<f4").tobytes()).decode("ascii")
+        ok, _ = cs._ControllerHandler._handle_submit(
+            "wrk-1",
+            {
+                "job_id": "job-edge",
+                "model_version": cs.AI_MODEL_VERSION,
+                "results": [
+                    {"media_id": ids["a.jpg"], "rel_path": "a.jpg", "faces": [{**_valid_face(), "embedding_b64": b64}]},
+                    {"media_id": ids["b.jpg"], "rel_path": "b.jpg", "faces": []},
+                ],
+            },
+        )
+        assert ok is False
+
+    # Wrong model version
+    ok_mod, _ = cs._ControllerHandler._handle_submit(
+        "wrk-1",
+        {"job_id": "job-edge", "model_version": "wrong_model", "results": []},
+    )
+    assert ok_mod is False
+
+    # Out-of-bounds against image_width / image_height
+    ok_dim, _ = cs._ControllerHandler._handle_submit(
+        "wrk-1",
+        {
+            "job_id": "job-edge",
+            "model_version": cs.AI_MODEL_VERSION,
+            "results": [
+                {"media_id": ids["a.jpg"], "rel_path": "a.jpg", "image_width": 30, "image_height": 100, "faces": [_valid_face()]},
+                {"media_id": ids["b.jpg"], "rel_path": "b.jpg", "faces": []},
+            ],
+        },
+    )
+    assert ok_dim is False
+
+    # Unauthorized worker rejected
+    ok_unauth, _ = cs._ControllerHandler._handle_submit(
+        "wrk-other",
+        {
+            "job_id": "job-edge",
+            "model_version": cs.AI_MODEL_VERSION,
+            "results": [
+                {"media_id": ids["a.jpg"], "rel_path": "a.jpg", "faces": [_valid_face()]},
+                {"media_id": ids["b.jpg"], "rel_path": "b.jpg", "faces": []},
+            ],
+        },
+    )
+    assert ok_unauth is False
+
+    # Successful retry after rejected malformed submissions (multi-face + zero-face)
+    ok_retry, res_retry = cs._ControllerHandler._handle_submit(
+        "wrk-1",
+        {
+            "job_id": "job-edge",
+            "model_version": cs.AI_MODEL_VERSION,
+            "results": [
+                {"media_id": ids["a.jpg"], "rel_path": "a.jpg", "image_width": 400, "image_height": 400, "faces": [_valid_face(0, 1.0), _valid_face(1, 2.0)]},
+                {"media_id": ids["b.jpg"], "rel_path": "b.jpg", "faces": []},
+            ],
+        },
+    )
+    assert ok_retry is True
+    assert res_retry["acknowledged"] is True
+    assert res_retry["committed"] == 2
+
+    # Duplicate submission is idempotent
+    ok_dup, res_dup = cs._ControllerHandler._handle_submit(
+        "wrk-1",
+        {
+            "job_id": "job-edge",
+            "model_version": cs.AI_MODEL_VERSION,
+            "results": [
+                {"media_id": ids["a.jpg"], "rel_path": "a.jpg", "faces": [_valid_face(0, 1.0), _valid_face(1, 2.0)]},
+                {"media_id": ids["b.jpg"], "rel_path": "b.jpg", "faces": []},
+            ],
+        },
+    )
+    assert ok_dup is True
+    assert res_dup["duplicate"] is True
+    assert res_dup["committed"] == 0
+
+    # Expired lease rejected
+    ids2 = _seed_worker_and_job(db, "job-exp", ["a.jpg"])
+    with db.get_db() as conn:
+        conn.execute("UPDATE distributed_jobs SET lease_expires_at='2020-01-01T00:00:00' WHERE job_id='job-exp'")
+    ok_exp, res_exp = cs._ControllerHandler._handle_submit(
+        "wrk-1",
+        {
+            "job_id": "job-exp",
+            "model_version": cs.AI_MODEL_VERSION,
+            "results": [{"media_id": ids2["a.jpg"], "rel_path": "a.jpg", "faces": []}],
+        },
+    )
+    assert ok_exp is False
+    assert "expired" in res_exp["error"].lower()

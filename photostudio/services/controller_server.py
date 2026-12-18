@@ -6,6 +6,7 @@ import datetime
 import hashlib
 import hmac
 import json
+import math
 import os
 import socket
 import ssl
@@ -2573,6 +2574,87 @@ class _ControllerHandler(BaseHTTPRequestHandler):
         }
 
     @staticmethod
+    def _validate_worker_face(
+        face: Any,
+        rel_path: str,
+        seen_face_indices: set[int],
+        img_w: Optional[int],
+        img_h: Optional[int],
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        """Validate a single worker-submitted face object and SFace 128-d float32 embedding."""
+        if not isinstance(face, dict):
+            return None, f"Malformed face object for {rel_path}"
+
+        raw_idx = face.get("face_idx")
+        if isinstance(raw_idx, bool) or not isinstance(raw_idx, int) or raw_idx < 0:
+            return None, f"Invalid face_idx for {rel_path}: {raw_idx!r}"
+        if raw_idx in seen_face_indices:
+            return None, f"Duplicate face_idx {raw_idx} for {rel_path}"
+        seen_face_indices.add(raw_idx)
+
+        coords: Dict[str, int] = {}
+        for cname in ("x", "y", "w", "h"):
+            val = face.get(cname)
+            if isinstance(val, bool) or not isinstance(val, int):
+                return None, f"Invalid coordinate {cname} for {rel_path}: {val!r}"
+            coords[cname] = val
+        if coords["x"] < 0 or coords["y"] < 0 or coords["w"] <= 0 or coords["h"] <= 0:
+            return None, f"Out-of-range bounding box for {rel_path}: {coords}"
+        if coords["w"] > 32768 or coords["h"] > 32768:
+            return None, f"Oversized bounding box for {rel_path}: {coords}"
+        if img_w is not None and (coords["x"] + coords["w"] > img_w):
+            return None, f"Bounding box exceeds image_width for {rel_path}"
+        if img_h is not None and (coords["y"] + coords["h"] > img_h):
+            return None, f"Bounding box exceeds image_height for {rel_path}"
+
+        try:
+            det_score = float(face.get("det_score"))
+        except (TypeError, ValueError):
+            return None, f"Invalid det_score for {rel_path}"
+        if not math.isfinite(det_score) or det_score < 0.0 or det_score > 1.0:
+            return None, f"Out-of-range det_score for {rel_path}: {det_score!r}"
+
+        raw_q = face.get("quality_score", 0.7)
+        try:
+            quality_score = float(raw_q)
+        except (TypeError, ValueError):
+            return None, f"Invalid quality_score for {rel_path}"
+        if not math.isfinite(quality_score) or quality_score < 0.0 or quality_score > 1.0:
+            return None, f"Out-of-range quality_score for {rel_path}: {quality_score!r}"
+
+        emb_b64 = face.get("embedding_b64")
+        if not isinstance(emb_b64, str) or not emb_b64.strip():
+            return None, f"Missing embedding_b64 for {rel_path}"
+        if len(emb_b64) > 1024:
+            return None, f"Oversized embedding_b64 payload for {rel_path}"
+        try:
+            emb_bytes = base64.b64decode(emb_b64.strip(), validate=True)
+        except Exception:
+            return None, f"Invalid base64 encoding in embedding_b64 for {rel_path}"
+        if len(emb_bytes) != 512:
+            return None, f"Invalid SFace embedding byte length for {rel_path}: expected 512, got {len(emb_bytes)}"
+
+        vec = np.frombuffer(emb_bytes, dtype="<f4")
+        if vec.shape != (128,) or not bool(np.all(np.isfinite(vec))):
+            return None, f"Non-finite or invalid SFace embedding vector for {rel_path}"
+        norm = float(np.linalg.norm(vec))
+        if norm <= 1e-6 or not (0.98 <= norm <= 1.02):
+            return None, f"Invalid unnormalized or zero-norm SFace embedding for {rel_path}: norm={norm:.6f}"
+
+        return {
+            "face_idx": raw_idx,
+            "x": coords["x"],
+            "y": coords["y"],
+            "w": coords["w"],
+            "h": coords["h"],
+            "det_score": det_score,
+            "quality_ok": 1 if bool(face.get("quality_ok", True)) else 0,
+            "embedding": emb_bytes,
+            "quality_score": quality_score,
+            "orientation": str(face.get("orientation", "front"))[:32],
+        }, None
+
+    @staticmethod
     def _handle_submit(device_id: str, body: Dict[str, Any]) -> Tuple[bool, Dict[str, Any]]:
         job_id = str(body.get("job_id", "")).strip()
         model_ver = str(body.get("model_version", ""))
@@ -2582,6 +2664,8 @@ class _ControllerHandler(BaseHTTPRequestHandler):
         results = body.get("results")
         if not isinstance(results, list):
             return False, {"error": "results must be a list"}
+        if len(results) > 2000:
+            return False, {"error": "Oversized submission batch (> 2000 items)"}
 
         now_dt = datetime.datetime.now()
         now_iso = now_dt.isoformat(timespec="seconds")
@@ -2658,7 +2742,24 @@ class _ControllerHandler(BaseHTTPRequestHandler):
                 faces = item.get("faces", [])
                 if not isinstance(faces, list):
                     return False, {"error": f"faces must be a list for {rel_path}"}
-                validated_items.append((db_media_id, rel_path, faces))
+                if len(faces) > 128:
+                    return False, {"error": f"Too many faces (> 128) for {rel_path}"}
+                img_w = item.get("image_width")
+                img_h = item.get("image_height")
+                if img_w is not None and (isinstance(img_w, bool) or not isinstance(img_w, int) or img_w <= 0):
+                    return False, {"error": f"Invalid image_width for {rel_path}"}
+                if img_h is not None and (isinstance(img_h, bool) or not isinstance(img_h, int) or img_h <= 0):
+                    return False, {"error": f"Invalid image_height for {rel_path}"}
+                seen_face_indices: set[int] = set()
+                validated_faces: List[Dict[str, Any]] = []
+                for face_obj in faces:
+                    vface, ferr = _ControllerHandler._validate_worker_face(
+                        face_obj, rel_path, seen_face_indices, img_w, img_h
+                    )
+                    if ferr or vface is None:
+                        return False, {"error": ferr or f"Invalid face entry for {rel_path}"}
+                    validated_faces.append(vface)
+                validated_items.append((db_media_id, rel_path, validated_faces))
 
             required_count = int(total_items or 0) if int(total_items or 0) > 0 else len(expected_set)
             if len(seen_paths) < required_count:
@@ -2670,19 +2771,17 @@ class _ControllerHandler(BaseHTTPRequestHandler):
             for db_media_id, rel_path, faces in validated_items:
                 conn.execute("DELETE FROM face_embeddings WHERE path = ?", (rel_path,))
                 for f in faces:
-                    emb_b64 = f.get("embedding_b64")
-                    emb_bytes = base64.b64decode(emb_b64) if emb_b64 else b""
                     conn.execute(
                         "INSERT OR REPLACE INTO face_embeddings"
                         "(media_id, path, face_idx, x, y, w, h, det_score, quality_ok, embedding, "
                         "quality_score, orientation, model_version) "
                         "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (
-                            db_media_id, rel_path, int(f.get("face_idx", 0)),
-                            int(f.get("x", 0)), int(f.get("y", 0)), int(f.get("w", 0)), int(f.get("h", 0)),
-                            float(f.get("det_score", 0.0)), 1 if f.get("quality_ok", True) else 0,
-                            emb_bytes, float(f.get("quality_score", 0.7)),
-                            str(f.get("orientation", "front")), AI_MODEL_VERSION,
+                            db_media_id, rel_path, f["face_idx"],
+                            f["x"], f["y"], f["w"], f["h"],
+                            f["det_score"], f["quality_ok"],
+                            f["embedding"], f["quality_score"],
+                            f["orientation"], AI_MODEL_VERSION,
                         ),
                     )
                 committed += 1
