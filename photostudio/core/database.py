@@ -943,8 +943,8 @@ def init_db():
             raise RuntimeError(
                 f"Database schema version {ver} is newer than supported version {SCHEMA_VERSION}"
             )
-        if ver < SCHEMA_VERSION and dbp == _cfg.DB_PATH:
-            backup_db()
+        if ver < SCHEMA_VERSION and (ver > 0 or dbp == _cfg.DB_PATH):
+            backup_db(dbp, label=f"pre_v{ver}_to_v{SCHEMA_VERSION}")
 
     conn = sqlite3.connect(str(dbp), timeout=30)
     try:
@@ -972,27 +972,129 @@ def ensure_performance_indexes() -> None:
         conn.execute("ANALYZE")
 
 
-def backup_db() -> Optional[Path]:
-    """Create a timestamped backup of the database."""
-    if not _cfg.DB_PATH.is_file():
+def _file_sha256(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_backup(backup_path: Path) -> Tuple[bool, str]:
+    """Verify a SQLite backup file using PRAGMA quick_check and optional .meta.json SHA-256 sidecar."""
+    bp = Path(backup_path)
+    if not bp.is_file():
+        return False, f"Backup file not found: {bp}"
+    meta_path = bp.with_suffix(bp.suffix + ".meta.json")
+    if meta_path.is_file():
+        import json
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            expected_sha = str(meta.get("sha256") or "").lower()
+            if expected_sha and _file_sha256(bp).lower() != expected_sha:
+                return False, "Backup SHA-256 checksum mismatch"
+        except Exception as exc:
+            return False, f"Invalid backup metadata: {exc}"
+    try:
+        conn = sqlite3.connect(f"file:{bp}?mode=ro", uri=True, timeout=10)
+        try:
+            res = str(conn.execute("PRAGMA quick_check").fetchone()[0]).lower()
+            if res != "ok":
+                return False, f"SQLite quick_check failed: {res}"
+        finally:
+            conn.close()
+    except Exception as exc:
+        return False, f"SQLite integrity check error: {exc}"
+    return True, "ok"
+
+
+def backup_db(db_path: Optional[Path] = None, label: str = "") -> Optional[Path]:
+    """Create and verify a timestamped SQLite backup with SHA-256 metadata sidecar."""
+    import json
+    src_path = Path(db_path) if db_path is not None else _active_db_path()
+    if not src_path.is_file():
         return None
     _cfg.BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    ts = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-    dest = _cfg.BACKUP_DIR / f'photostudio_{ts}.db'
-    tmp_dest = _cfg.BACKUP_DIR / f'.photostudio_{ts}.db.tmp'
-    src_c = sqlite3.connect(str(_cfg.DB_PATH))
+    ts = datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    suffix = f"_{label}" if label else ""
+    dest = _cfg.BACKUP_DIR / f'photostudio_{ts}{suffix}.db'
+    tmp_dest = _cfg.BACKUP_DIR / f'.photostudio_{ts}{suffix}.db.tmp'
+    src_c = sqlite3.connect(str(src_path), timeout=30)
     dst_c = sqlite3.connect(str(tmp_dest))
     try:
         src_c.backup(dst_c)
+        dst_c.commit()
+        check = str(dst_c.execute("PRAGMA quick_check").fetchone()[0]).lower()
+        if check != "ok":
+            raise RuntimeError(f"Backup integrity check failed: {check}")
+        schema_ver = _get_version(dst_c)
+        counts = {}
+        for tbl in ("media", "people", "albums", "person_face_refs"):
+            try:
+                counts[tbl] = int(dst_c.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0])
+            except sqlite3.OperationalError:
+                pass
         dst_c.close()
         src_c.close()
         os.replace(tmp_dest, dest)
+        meta = {
+            "source_db": str(src_path),
+            "backup_file": str(dest),
+            "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "schema_version": schema_ver,
+            "sha256": _file_sha256(dest),
+            "size_bytes": dest.stat().st_size,
+            "row_counts": counts,
+            "label": label,
+        }
+        meta_path = dest.with_suffix(dest.suffix + ".meta.json")
+        meta_tmp = meta_path.with_suffix(meta_path.suffix + ".tmp")
+        meta_tmp.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        os.replace(meta_tmp, meta_path)
     except Exception:
-        dst_c.close()
-        src_c.close()
+        try:
+            dst_c.close()
+        except Exception:
+            pass
+        try:
+            src_c.close()
+        except Exception:
+            pass
         tmp_dest.unlink(missing_ok=True)
         raise
     return dest
+
+
+def restore_db_backup(backup_path: Path, target_db_path: Optional[Path] = None) -> dict:
+    """Safely restore a verified SQLite backup with automatic pre-rollback snapshot."""
+    bp = Path(backup_path)
+    ok, reason = verify_backup(bp)
+    if not ok:
+        raise ValueError(f"Backup verification failed: {reason}")
+    target = Path(target_db_path) if target_db_path is not None else _active_db_path()
+    _drain_ro_pool()
+    safety_backup = None
+    if target.is_file():
+        safety_backup = backup_db(target, label="pre_rollback")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_restore = target.parent / f".{target.name}.restore.tmp"
+    shutil.copy2(bp, tmp_restore)
+    chk_ok, chk_reason = verify_backup(tmp_restore)
+    if not chk_ok:
+        tmp_restore.unlink(missing_ok=True)
+        raise RuntimeError(f"Staged restore copy failed verification: {chk_reason}")
+    with _DB_WRITE_LOCK:
+        for suffix in ("-wal", "-shm"):
+            Path(str(target) + suffix).unlink(missing_ok=True)
+        os.replace(tmp_restore, target)
+    return {
+        "ok": True,
+        "restored_from": str(bp),
+        "target_db": str(target),
+        "safety_backup": str(safety_backup) if safety_backup else None,
+        "verified": True,
+    }
 
 
 def run_wal_checkpoint(mode: str = "PASSIVE") -> Tuple[int, int, int]:

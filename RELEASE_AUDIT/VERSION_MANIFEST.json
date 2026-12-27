@@ -1,0 +1,64 @@
+{
+  "product": "PhotoStudio V9",
+  "release_version": "9.0.0",
+  "target_branch": "release/v9-complete-integrated",
+  "target_repository": "https://github.com/AkhileshPrakash/PhotoStudio-V9-Final",
+  "generated_at_utc": "2026-12-27T15:07:33.680783+00:00",
+  "contract_version": "1.2.0-ps7.0.0",
+  "backward_compatible_with": [
+    "1.1.1-ps7.0.0 (Android RC2 0.2.0-rc2)"
+  ],
+  "openapi_paths": 62,
+  "sqlite_schema_version": 15,
+  "android_reference_version": "0.2.0-rc3 (version_code 4, Room schema v4)",
+  "source_provenance": {
+    "imported_workspace_commit": "dde633cb1fafe7eb6a39cc40734d8f1b98356a9c",
+    "handover_docs_intact": "19/19",
+    "external_github_audit": "blocked_http_404_private_repos_no_credentials"
+  },
+  "ports": {
+    "controller_https_lan_tailscale": 8765,
+    "udp_discovery_lan_only": 8766,
+    "isolated_controller_https": 8767,
+    "online_task_manager_loopback_only": 8770,
+    "isolated_online_task_manager_loopback_only": 8772
+  },
+  "built_artifacts": [
+    {
+      "file": "PhotoStudio-v9.0.0-rollback-scripts.tar.gz",
+      "size_bytes": 9306,
+      "sha256": "4a5c1e301e6699916b0e6afe63101da4c8760edfaffc2724504b4ec49fdbb59b",
+      "status": "built_and_verified"
+    },
+    {
+      "file": "PhotoStudio-v9.0.0-ubuntu-offline-bundle.tar.gz",
+      "size_bytes": 575510,
+      "sha256": "29ec6ff06bc104b855eae22acf93095a9aade160f6ca1e5d84fec576ee4d1201",
+      "status": "built_and_verified"
+    },
+    {
+      "file": "photostudio-v9_9.0.0_all.deb",
+      "size_bytes": 562952,
+      "sha256": "e7db4ac3198efdf7c66bc2d787071065807fff31cab835f2c67ab454c063f763",
+      "status": "built_and_verified"
+    }
+  ],
+  "skipped_artifacts": [
+    {
+      "target": "Linux AppImage",
+      "reason": "appimagetool and mksquashfs unavailable in container"
+    },
+    {
+      "target": "Android Release APK",
+      "reason": "JDK 17+, Android SDK, and Gradle wrapper unavailable in container"
+    },
+    {
+      "target": "Windows Worker EXE Installer",
+      "reason": "PyInstaller and NSIS unavailable in container"
+    },
+    {
+      "target": "Tauri v2 Native Binary",
+      "reason": "rustc and cargo unavailable in container"
+    }
+  ]
+}

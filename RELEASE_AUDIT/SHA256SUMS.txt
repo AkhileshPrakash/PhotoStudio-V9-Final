@@ -1,0 +1,3 @@
+4a5c1e301e6699916b0e6afe63101da4c8760edfaffc2724504b4ec49fdbb59b  PhotoStudio-v9.0.0-rollback-scripts.tar.gz
+29ec6ff06bc104b855eae22acf93095a9aade160f6ca1e5d84fec576ee4d1201  PhotoStudio-v9.0.0-ubuntu-offline-bundle.tar.gz
+e7db4ac3198efdf7c66bc2d787071065807fff31cab835f2c67ab454c063f763  photostudio-v9_9.0.0_all.deb

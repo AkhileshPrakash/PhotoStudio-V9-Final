@@ -509,6 +509,116 @@ class PhotoStudioCompletionRegressionTest(unittest.TestCase):
             self.assertEqual(client.intensity, "balanced")
             self.assertEqual(client.cfg["intensity"], "balanced")
 
+    def test_lan_only_controller_bind_and_discovery_scoping(self) -> None:
+        # Loopback, private LAN, Tailscale CGNAT, and wildcard interface binds are allowed
+        self.assertEqual(self.ctrl.validate_controller_bind_host("127.0.0.1"), "127.0.0.1")
+        self.assertEqual(self.ctrl.validate_controller_bind_host("localhost"), "127.0.0.1")
+        self.assertEqual(self.ctrl.validate_controller_bind_host("::1"), "::1")
+        self.assertEqual(self.ctrl.validate_controller_bind_host("192.168.1.50"), "192.168.1.50")
+        self.assertEqual(self.ctrl.validate_controller_bind_host("10.0.0.10"), "10.0.0.10")
+        self.assertEqual(self.ctrl.validate_controller_bind_host("100.64.0.12"), "100.64.0.12")
+        self.assertEqual(self.ctrl.validate_controller_bind_host("0.0.0.0"), "0.0.0.0")
+
+        # Public IPs are rejected unless explicitly allowed
+        with self.assertRaises(ValueError):
+            self.ctrl.validate_controller_bind_host("8.8.8.8")
+        self.assertEqual(
+            self.ctrl.validate_controller_bind_host("8.8.8.8", allow_public=True),
+            "8.8.8.8",
+        )
+        with self.assertRaises(ValueError):
+            self.ctrl.validate_controller_bind_host("not-an-ip")
+
+        # Loopback controller must never open UDP 8766 discovery socket
+        responder = self.ctrl._DiscoveryResponder(lambda: 8767, "deadbeef", bind_host="127.0.0.1")
+        responder.start()
+        self.assertIsNone(responder._sock)
+        self.assertIsNone(responder._thread)
+
+        # Remote IPC query must fail closed (return None) when pinned certificate is absent
+        with mock.patch.object(self.ctrl, "_control_file_path") as mock_cf:
+            cf = self.app_dir / "ctrl_state.json"
+            cf.write_text(
+                json.dumps({"pid": os.getpid(), "port": 8767, "control_token": "tok"}),
+                encoding="utf-8",
+            )
+            mock_cf.return_value = cf
+            missing_cert_res = self.ctrl._query_remote_controller("/api/v1/local/status")
+            self.assertIsNone(missing_cert_res)
+
+    def test_verified_backup_tamper_detection_rollback_and_migration(self) -> None:
+        self._seed_media("DCIM/BackupTest/keep_me.jpg", b"KEEP_ME_CONTENT")
+        with self.db.get_db() as conn:
+            conn.execute("INSERT INTO people(name, color) VALUES('KeepPerson', '#C5F568')")
+
+        backup_path = self.db.backup_db(self.db_path, label="unit_check")
+        self.assertIsNotNone(backup_path)
+        assert backup_path is not None
+        meta_path = backup_path.with_suffix(backup_path.suffix + ".meta.json")
+        self.assertTrue(backup_path.is_file())
+        self.assertTrue(meta_path.is_file())
+
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        self.assertEqual(meta["schema_version"], self.db.SCHEMA_VERSION)
+        self.assertEqual(meta["row_counts"]["media"], 1)
+        self.assertEqual(meta["row_counts"]["people"], 1)
+        self.assertEqual(len(meta["sha256"]), 64)
+
+        ok, reason = self.db.verify_backup(backup_path)
+        self.assertTrue(ok, reason)
+
+        # Simulate tampering with a copy of the backup and confirm verification rejects it
+        tampered = backup_path.parent / "tampered_copy.db"
+        tampered_meta = tampered.with_suffix(tampered.suffix + ".meta.json")
+        shutil.copy2(backup_path, tampered)
+        shutil.copy2(meta_path, tampered_meta)
+        raw = bytearray(tampered.read_bytes())
+        raw[-1] ^= 0xFF
+        tampered.write_bytes(bytes(raw))
+        bad_ok, bad_reason = self.db.verify_backup(tampered)
+        self.assertFalse(bad_ok)
+        self.assertIn("checksum", bad_reason.lower())
+        with self.assertRaises(ValueError):
+            self.db.restore_db_backup(tampered, target_db_path=self.db_path)
+
+        # Mutate live DB, then restore from verified backup and confirm data recovery + pre_rollback snapshot
+        with self.db.get_db() as conn:
+            conn.execute("DELETE FROM media")
+            conn.execute("DELETE FROM people")
+        res = self.db.restore_db_backup(backup_path, target_db_path=self.db_path)
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["verified"])
+        self.assertIsNotNone(res["safety_backup"])
+        self.assertTrue(Path(res["safety_backup"]).is_file())
+        with self.db.get_db(readonly=True) as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM media").fetchone()[0], 1)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM people").fetchone()[0], 1)
+
+        # Lower schema_version on a copy and verify init_db() preserves rows and creates pre-migration backup
+        mig_db = self._root / "migration_old.db"
+        shutil.copy2(self.db_path, mig_db)
+        import sqlite3
+        c = sqlite3.connect(str(mig_db))
+        c.execute("UPDATE meta SET value='14' WHERE key='schema_version'")
+        c.commit()
+        c.close()
+
+        before_backups = set(self.cfg.BACKUP_DIR.glob("*pre_v14_to_v*.db"))
+        with mock.patch.dict(os.environ, {"PHOTOSTUDIO_TEST_DB": str(mig_db)}):
+            self.db.init_db()
+        after_backups = set(self.cfg.BACKUP_DIR.glob("*pre_v14_to_v*.db"))
+        self.assertTrue(len(after_backups - before_backups) >= 1)
+        c2 = sqlite3.connect(str(mig_db))
+        try:
+            ver_after = int(c2.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()[0])
+            media_after = int(c2.execute("SELECT COUNT(*) FROM media").fetchone()[0])
+            people_after = int(c2.execute("SELECT COUNT(*) FROM people").fetchone()[0])
+        finally:
+            c2.close()
+        self.assertEqual(ver_after, self.db.SCHEMA_VERSION)
+        self.assertEqual(media_after, 1)
+        self.assertEqual(people_after, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

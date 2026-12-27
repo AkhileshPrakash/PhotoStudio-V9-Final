@@ -2712,23 +2712,61 @@ class _NonBlockingTLSServer(ThreadingHTTPServer):
                 pass
 
 
-class _DiscoveryResponder:
-    """Optional LAN UDP broadcast responder (port 8766) for controller discovery."""
+def _is_loopback_host(host: str) -> bool:
+    import ipaddress
+    h = (host or "").strip().lower()
+    if h in ("localhost", ""):
+        return h == "localhost"
+    try:
+        return ipaddress.ip_address(h).is_loopback
+    except ValueError:
+        return False
 
-    def __init__(self, get_port_fn, cert_sha256: str):
+
+def validate_controller_bind_host(host: str, allow_public: Optional[bool] = None) -> str:
+    """Validate Controller bind address: allow loopback, RFC1918 LAN, link-local, Tailscale CGNAT, or 0.0.0.0/::; reject public IPs unless explicitly allowed."""
+    import ipaddress
+    h = (host or "0.0.0.0").strip()
+    if h.lower() == "localhost":
+        return "127.0.0.1"
+    if allow_public is None:
+        allow_public = os.environ.get("PHOTOSTUDIO_ALLOW_PUBLIC_BIND", "0").strip() in ("1", "true", "yes")
+    if h in ("0.0.0.0", "::"):
+        return h
+    try:
+        addr = ipaddress.ip_address(h)
+    except ValueError as exc:
+        raise ValueError(f"Invalid controller bind host {h!r}: must be an IP address or 'localhost'") from exc
+    if allow_public or addr.is_loopback or addr.is_private or addr.is_link_local:
+        return str(addr)
+    # Tailscale / RFC 6598 CGNAT (100.64.0.0/10)
+    if isinstance(addr, ipaddress.IPv4Address) and addr in ipaddress.ip_network("100.64.0.0/10"):
+        return str(addr)
+    raise ValueError(
+        f"Refusing to bind Controller to public IP {addr} in LAN-only mode. "
+        "Bind to a private LAN/Tailscale IP or 127.0.0.1, or set PHOTOSTUDIO_ALLOW_PUBLIC_BIND=1."
+    )
+
+
+class _DiscoveryResponder:
+    """Optional LAN UDP broadcast responder (port 8766) scoped to the selected controller interface."""
+
+    def __init__(self, get_port_fn, cert_sha256: str, bind_host: str = "0.0.0.0"):
         self._get_port = get_port_fn
         self._cert_sha256 = cert_sha256
+        self._bind_host = (bind_host or "0.0.0.0").strip()
         self._stop = threading.Event()
         self._sock: Optional[socket.socket] = None
         self._thread: Optional[threading.Thread] = None
 
     def start(self):
-        if self._thread is not None:
+        if self._thread is not None or _is_loopback_host(self._bind_host):
             return
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.bind(("0.0.0.0", 8766))
+            udp_bind = self._bind_host if self._bind_host not in ("", "::") else "0.0.0.0"
+            sock.bind((udp_bind, 8766))
             sock.settimeout(1.0)
             self._sock = sock
             self._stop.clear()
@@ -2744,10 +2782,14 @@ class _DiscoveryResponder:
             try:
                 data, addr = self._sock.recvfrom(1024)
                 if data.strip() == b"PHOTOSTUDIO_DISCOVER_V1":
-                    ips = get_local_lan_ips()
+                    if self._bind_host not in ("0.0.0.0", "::", ""):
+                        advertised_ip = self._bind_host
+                    else:
+                        ips = get_local_lan_ips()
+                        advertised_ip = ips[0] if ips else "127.0.0.1"
                     resp = json.dumps({
                         "name": platform.node() or "PhotoStudio-Controller",
-                        "ip": ips[0] if ips else "127.0.0.1",
+                        "ip": advertised_ip,
                         "port": self._get_port(),
                         "version": BUILD_VERSION,
                         "protocol": PROTOCOL_VERSION,
@@ -2797,16 +2839,18 @@ class ControllerServer:
     def mode(self) -> str:
         return self._mode
 
-    def start(self, host: str = "0.0.0.0", port: Optional[int] = None) -> int:
+    def start(self, host: str = "0.0.0.0", port: Optional[int] = None, allow_public: Optional[bool] = None) -> int:
         if self._running and self._server is not None:
             return self._port
+        safe_host = validate_controller_bind_host(host, allow_public=allow_public)
         settings = Settings.load()
         bind_port = port if port is not None else settings.controller_port
         cert_path, key_path = _ensure_tls_certs()
 
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
-        httpd = _NonBlockingTLSServer((host, bind_port), _ControllerHandler, ctx)
+        httpd = _NonBlockingTLSServer((safe_host, bind_port), _ControllerHandler, ctx)
 
         cert_fp = ""
         try:
@@ -2817,6 +2861,7 @@ class ControllerServer:
             pass
 
         import secrets
+        self._bind_host = safe_host
         self._port = httpd.server_address[1]
         self._control_token = secrets.token_hex(24)
         self._server = httpd
@@ -2824,7 +2869,7 @@ class ControllerServer:
         self._thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         self._thread.start()
 
-        self._discovery = _DiscoveryResponder(self.port, cert_fp)
+        self._discovery = _DiscoveryResponder(self.port, cert_fp, bind_host=safe_host)
         self._discovery.start()
         _write_controller_control_file(self._port, self._control_token, self._mode)
         self._alloc_stop = threading.Event()
@@ -3036,7 +3081,12 @@ def _query_remote_controller(path: str, payload: Optional[Dict[str, Any]] = None
         if port <= 0 or not tok:
             return None
         import urllib.request
-        ctx = ssl._create_unverified_context()
+        cert_path = _cfg.CONFIG_DIR / "certs" / "controller_cert.pem"
+        if cert_path.is_file():
+            ctx = ssl.create_default_context(cafile=str(cert_path))
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        else:
+            return None
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         req = urllib.request.Request(
             f"https://127.0.0.1:{port}{path}",
@@ -3107,6 +3157,7 @@ def main() -> int:
     parser.add_argument("--host", default=None, help="Bind host (default from Settings / PHOTOSTUDIO_CONTROLLER_HOST)")
     parser.add_argument("--port", type=int, default=None, help="HTTPS port (default from Settings / PHOTOSTUDIO_CONTROLLER_PORT)")
     parser.add_argument("--isolated", action="store_true", help="Use isolated V9 data dir and port 8767/8772")
+    parser.add_argument("--allow-public-bind", action="store_true", help="Explicitly allow binding Controller to a non-private IP")
     args = parser.parse_args()
 
     if args.isolated:
@@ -3131,7 +3182,7 @@ def main() -> int:
 
     ctrl = get_controller_server()
     ctrl.set_mode("service")
-    actual_port = ctrl.start(host=bind_host, port=bind_port)
+    actual_port = ctrl.start(host=bind_host, port=bind_port, allow_public=bool(args.allow_public_bind))
 
     stop_ev = threading.Event()
 

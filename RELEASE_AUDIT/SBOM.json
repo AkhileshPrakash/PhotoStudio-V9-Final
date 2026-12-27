@@ -1,0 +1,198 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:photostudio-v9-9.0.0-release-audit",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-27T15:07:33.676717+00:00",
+    "component": {
+      "type": "application",
+      "name": "photostudio-v9",
+      "version": "9.0.0"
+    },
+    "properties": [
+      {
+        "name": "contract_version",
+        "value": "1.2.0-ps7.0.0"
+      },
+      {
+        "name": "database_schema_version",
+        "value": "15"
+      },
+      {
+        "name": "npm_lockfile",
+        "value": "bun.lock (175 packages audited via bun audit: 0 vulnerabilities)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "lucide-react",
+      "version": "^0.511.0",
+      "scope": "required",
+      "purl": "pkg:npm/lucide-react@0.511.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "react",
+      "version": "^19.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/react@19.1.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "react-dom",
+      "version": "^19.1.0",
+      "scope": "required",
+      "purl": "pkg:npm/react-dom@19.1.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "@tailwindcss/vite",
+      "version": "^4.1.4",
+      "scope": "optional",
+      "purl": "pkg:npm/@tailwindcss/vite@4.1.4"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "@types/react",
+      "version": "^19.1.2",
+      "scope": "optional",
+      "purl": "pkg:npm/@types/react@19.1.2"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "@types/react-dom",
+      "version": "^19.1.2",
+      "scope": "optional",
+      "purl": "pkg:npm/@types/react-dom@19.1.2"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "@vitejs/plugin-react",
+      "version": "^4.4.1",
+      "scope": "optional",
+      "purl": "pkg:npm/@vitejs/plugin-react@4.4.1"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "tailwindcss",
+      "version": "^4.1.4",
+      "scope": "optional",
+      "purl": "pkg:npm/tailwindcss@4.1.4"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "typescript",
+      "version": "^5.8.3",
+      "scope": "optional",
+      "purl": "pkg:npm/typescript@5.8.3"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "vite",
+      "version": "^6.3.5",
+      "scope": "optional",
+      "purl": "pkg:npm/vite@6.3.5"
+    },
+    {
+      "type": "library",
+      "ecosystem": "npm",
+      "name": "vitest",
+      "version": "^5.1.2",
+      "scope": "optional",
+      "purl": "pkg:npm/vitest@5.1.2"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "cryptography",
+      "version": ">=42.0.0",
+      "scope": "required",
+      "purl": "pkg:pypi/cryptography@42.0.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "numpy",
+      "version": ">=1.26.0",
+      "scope": "required",
+      "purl": "pkg:pypi/numpy@1.26.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "Pillow",
+      "version": ">=10.2.0",
+      "scope": "required",
+      "purl": "pkg:pypi/pillow@10.2.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "pillow-heif",
+      "version": ">=0.15.0",
+      "scope": "required",
+      "purl": "pkg:pypi/pillow-heif@0.15.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "opencv-python",
+      "version": ">=4.9.0",
+      "scope": "required",
+      "purl": "pkg:pypi/opencv-python@4.9.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "psutil",
+      "version": ">=5.9.8",
+      "scope": "required",
+      "purl": "pkg:pypi/psutil@5.9.8"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "onnxruntime",
+      "version": ">=1.17.0",
+      "scope": "required",
+      "purl": "pkg:pypi/onnxruntime@1.17.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "PySide6",
+      "version": ">=6.6.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/pyside6@6.6.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "shiboken6",
+      "version": ">=6.6.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/shiboken6@6.6.0"
+    },
+    {
+      "type": "library",
+      "ecosystem": "pypi",
+      "name": "pytest",
+      "version": ">=8.0.0",
+      "scope": "optional",
+      "purl": "pkg:pypi/pytest@8.0.0"
+    }
+  ]
+}
